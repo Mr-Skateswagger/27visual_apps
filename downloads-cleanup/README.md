@@ -6,18 +6,49 @@ old or large files to another drive to free up space.
 **Safe by default:** every command shows a preview first and changes nothing until you add
 `--apply`. Every run is logged, so `undo` puts files back where they were.
 
-Needs Python 3.9 or newer. Nothing else to install. Works on Mac, Windows and Linux.
+Works on Mac, Windows and Linux with Python 3.9 or newer. Nothing else to install.
 
-## Install
+## Desktop app
+
+![Downloads Cleanup desktop app](docs/screenshot-organize.png)
+
+**Open it by double-clicking:**
+- **Mac:** `Downloads Cleanup.command`. The first time, right-click it and choose
+  **Open**, because macOS asks before running downloaded scripts.
+- **Windows:** `Downloads Cleanup.pyw`
+- **Linux:** `downloads-cleanup.sh`
+
+Or from a terminal: `python3 -m downloads_cleanup` (no command opens the app).
+
+**How it works:**
+1. **Overview** shows what's in the folder, your biggest files, and where you can save space.
+2. Choose a tab (**Organize**, **Duplicates** or **Free up space**) and press **Preview**.
+3. Check the list. Select any files you want to keep where they are and press
+   **Leave selected where they are**.
+4. Press **Apply**. Changed your mind? **Undo last cleanup** puts everything back.
+
+It remembers your folder and archive destination between sessions. Use **Change…** to
+clean a different folder, like your Desktop.
+
+**Needs Python 3.9+ with Tk:**
+- **Windows:** the python.org installer includes Tk.
+- **Mac:** the python.org installer includes Tk. If you use Homebrew instead, run
+  `brew install python-tk`.
+- **Linux:** `sudo apt install python3-tk`
+
+## Install the commands (optional)
 
 ```bash
 cd downloads-cleanup
-pip install .            # gives you the `downloads-cleanup` command
-# or run it without installing:
-python3 -m downloads_cleanup --help
+pip install .   # adds `downloads-cleanup` (terminal) and `downloads-cleanup-app` (window)
 ```
 
-## Commands
+The app and the terminal commands do the same things and share the same undo history.
+
+## Terminal commands
+
+Run these as `python3 -m downloads_cleanup <command>`, or as
+`downloads-cleanup <command>` once installed.
 
 ### `report`: see what's taking up space
 ```bash
@@ -87,3 +118,4 @@ downloads-cleanup undo --run 20261209-1430   # undo a specific one
 ```bash
 pip install pytest && python -m pytest
 ```
+The desktop app tests run when a display is available and are skipped otherwise.

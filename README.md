@@ -5,4 +5,4 @@
 
 | App | What it does |
 | --- | --- |
-| [downloads-cleanup](downloads-cleanup/) | Organize, de-duplicate and archive your Downloads folder, with preview and undo |
+| [downloads-cleanup](downloads-cleanup/) | Organize, de-duplicate and archive your Downloads folder, with preview and undo. Desktop app + terminal commands. |

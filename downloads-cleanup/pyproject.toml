@@ -11,5 +11,8 @@ requires-python = ">=3.9"
 [project.scripts]
 downloads-cleanup = "downloads_cleanup.cli:main"
 
+[project.gui-scripts]
+downloads-cleanup-app = "downloads_cleanup.gui:main"
+
 [tool.setuptools]
 packages = ["downloads_cleanup"]
