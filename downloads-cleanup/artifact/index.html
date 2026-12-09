@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Downloads Cleanup</title>
+<meta name="claude:search" content="A desktop app that tidies a Downloads folder: it sorts loose files into folders by type, finds duplicate files by their contents, and moves old or large files to another drive to free up space. Every action is previewed in a list first and can be undone. Clean sidebar layout with white cards, a space-by-type chart and indigo buttons, like a file manager or disk cleaner utility.">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  calm utility, like a well-made system app
+   IDEA   a tidy file cabinet: every file gets a drawer, nothing is thrown away
+   PICTURE the live folder itself: space-by-type bars, biggest files, the move list
+   COLOUR  white cards on cool grey, indigo for the action, one hue per file type
+   TYPE    Inter throughout, weight carries hierarchy
+   LAYOUT  sidebar + content on a laptop; top bar + stacked cards below 860px */
+:root{color-scheme:light dark;
+--bg:light-dark(#F4F5F9,#0E1015);--sf:light-dark(#FFFFFF,#161922);--inset:light-dark(#F6F7FB,#1C2029);
+--line:light-dark(#E6E8EF,#262B36);--line2:light-dark(#D4D8E2,#363C4B);--ink:light-dark(#0F172A,#E8EAF0);
+--mut:light-dark(#64748B,#9AA3B5);--sub:light-dark(#94A3B8,#6B7385);--acc:#4F46E5;--acc-h:#4338CA;
+--acc-ink:light-dark(#4F46E5,#A5B4FC);--soft:light-dark(#EEF2FF,#1E2142);--soft2:light-dark(#E0E7FF,#2A2E5A);
+--track:light-dark(#EDEFF5,#232734);--ok:light-dark(#059669,#34D399);--warn:light-dark(#B45309,#FBBF24)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,-apple-system,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:248px minmax(0,1fr);height:100%}
+.side{background:var(--sf);border-right:1px solid var(--line);padding:22px 16px 16px;display:flex;flex-direction:column;gap:2px;overflow:auto}
+body.desk .side{padding-top:48px}
+.brand{display:flex;align-items:center;gap:10px;padding:0 4px 24px}
+.brand canvas{width:34px;height:34px}
+.brand b{display:block;font-size:15px;line-height:1.2}.brand small{color:var(--mut);font-size:12px}
+.cap{color:var(--sub);font-size:12px;font-weight:600;padding:0 12px 6px}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav button{display:flex;align-items:center;gap:12px;border:0;background:none;border-radius:8px;padding:10px 12px;color:var(--mut);cursor:pointer;text-align:left;font-weight:500}
+.nav button:hover{background:var(--inset);color:var(--ink)}
+.nav button[aria-current=page]{background:var(--soft);color:var(--acc-ink);font-weight:600}
+.ico{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.grow{flex:1}
+.inset{background:var(--inset);border-radius:10px;padding:14px;margin:12px 0 10px}
+.inset .cap{padding:0 0 2px}
+.fname{font-weight:600;margin-bottom:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.status{color:var(--mut);font-size:12px;padding:10px 4px 0;min-height:28px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:8px;padding:9px 16px;border:1px solid transparent;cursor:pointer;font-weight:600;white-space:nowrap;min-height:38px}
+.btn:focus-visible,.nav button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.pri{background:var(--acc);color:#fff}.pri:hover{background:var(--acc-h)}
+.sec{background:var(--sf);border-color:var(--line2);font-weight:500}.sec:hover{background:var(--inset)}
+.soft{background:var(--soft);color:var(--acc-ink);padding:6px 12px;min-height:32px;font-size:13px}.soft:hover{background:var(--soft2)}
+.sm{padding:5px 10px;min-height:32px;font-size:13px}
+.block{width:100%}
+.btn:disabled{opacity:.45;cursor:default;pointer-events:none}
+main{overflow:auto;padding:26px 32px 24px;display:flex;flex-direction:column;gap:16px;position:relative}
+body.desk main{padding-top:40px}
+.prog{position:fixed;top:0;left:248px;right:0;height:3px;overflow:hidden;opacity:0;transition:opacity .2s}
+.prog.on{opacity:1}.prog::after{content:"";position:absolute;inset:0 auto 0 0;width:30%;background:var(--acc);animation:slide 1.1s ease-in-out infinite}
+@keyframes slide{from{transform:translateX(-100%)}to{transform:translateX(340%)}}
+@media (prefers-reduced-motion:reduce){.prog::after{animation:none;width:100%}}
+h1{font-size:32px;line-height:1.1;letter-spacing:-.02em;margin:0}
+.sub{color:var(--mut);margin:4px 0 2px}
+.demo{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--soft);color:var(--ink);border-radius:12px;padding:12px 16px}
+.demo p{margin:0;flex:1 1 280px}
+.card{background:var(--sf);border:1px solid var(--line);border-radius:14px;padding:20px}
+h2{font-size:16px;margin:0 0 2px}
+.muted{color:var(--mut)}.small{font-size:12px;color:var(--mut)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.stat{padding:16px 20px}.stat span{color:var(--mut);font-size:13px}.stat b{display:block;font-size:26px;letter-spacing:-.02em;margin-top:2px;white-space:nowrap}
+.duo{display:grid;grid-template-columns:5fr 6fr;gap:16px}
+.bars{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:12px}
+.bars li{display:grid;grid-template-columns:118px minmax(0,1fr) 70px;align-items:center;gap:10px}
+.bars i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px}
+.bar{height:8px;background:var(--track);border-radius:4px;overflow:hidden}.bar div{height:100%;border-radius:4px}
+.num{text-align:right;color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap;font-size:13px}
+.big{list-style:none;margin:10px 0 0;padding:0}
+.big li{display:flex;justify-content:space-between;gap:12px;padding:7px 6px;border-radius:6px;cursor:default}
+.big li.go{cursor:pointer}.big li.go:hover{background:var(--inset)}
+.big span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sug{margin-top:6px}
+.sug div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line)}
+.sug div:first-child{border-top:0}
+.tidy{color:var(--ok);font-weight:600;padding:8px 0}
+.opts{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 20px;align-items:start}
+.opts .acts{grid-column:2;grid-row:1/3;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.opts .body{grid-column:1/-1;margin-top:12px}
+.opts p{margin:2px 0 0;color:var(--mut);max-width:62ch}
+label.chk{display:inline-flex;align-items:center;gap:10px;cursor:pointer}
+input[type=checkbox]{appearance:none;width:18px;height:18px;border:1.5px solid var(--line2);border-radius:5px;margin:0;display:inline-grid;place-content:center;background:var(--sf);cursor:pointer;flex:none}
+input[type=checkbox]:checked{background:var(--acc);border-color:var(--acc)}
+input[type=checkbox]:checked::after{content:"";width:9px;height:5px;border:2px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.field{display:flex;flex-direction:column;gap:4px}.field span{font-size:12px;color:var(--mut)}
+.in{border:1px solid var(--line2);background:var(--sf);border-radius:8px;padding:8px 12px;min-height:40px;font-size:14px}
+.in:hover{border-color:var(--sub)}
+.dest{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.filters{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:end;margin-top:14px}
+.filters .in{width:120px}.filters select.in{width:170px}
+.prev{display:flex;flex-direction:column;min-height:320px;flex:1;padding:16px 20px}
+.ph{display:flex;align-items:baseline;gap:10px;margin-bottom:6px;flex-wrap:wrap}
+.tw{flex:1;overflow:auto;position:relative;min-height:200px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{position:sticky;top:0;background:var(--sf);text-align:left;font-size:12px;font-weight:600;color:var(--sub);padding:8px 8px;z-index:1}
+td{padding:7px 8px;border-top:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:0}
+td:first-child,th:first-child{width:34px;max-width:none}
+th:last-child,td:last-child{text-align:right;width:90px;font-variant-numeric:tabular-nums}
+.c-why{width:18%}
+tr.off td:not(:first-child){color:var(--sub);text-decoration:line-through}
+tr.skip td{color:var(--sub)}
+.empty{position:absolute;inset:40px 0 0;display:grid;place-content:center;text-align:center;color:var(--mut);padding:16px}
+.empty b{color:var(--ok)}
+.pf{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px;margin-top:8px}
+.pf .muted{flex:1 1 200px}
+.modal{position:fixed;inset:0;background:rgb(15 23 42/.38);display:grid;place-items:center;padding:16px;z-index:10}
+.modal[hidden]{display:none}
+.dlg{background:var(--sf);border-radius:14px;padding:22px;width:min(520px,100%);box-shadow:0 20px 50px rgb(0 0 0/.25);max-height:90vh;display:flex;flex-direction:column;gap:12px}
+.dlg h3{margin:0;font-size:18px}.dlg p{margin:0;color:var(--mut);white-space:pre-line}
+.dlg .acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.quick{display:flex;gap:6px;flex-wrap:wrap}
+.dirs{border:1px solid var(--line);border-radius:10px;overflow:auto;max-height:280px;min-height:160px}
+.dirs button{display:flex;gap:10px;align-items:center;width:100%;border:0;background:none;padding:9px 12px;text-align:left;cursor:pointer;border-top:1px solid var(--line)}
+.dirs button:first-child{border-top:0}.dirs button:hover{background:var(--inset)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;opacity:0;transition:.25s;pointer-events:none;z-index:20;max-width:90vw}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.gate{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;padding:24px;z-index:5}
+.gate[hidden]{display:none}
+.gate .card{max-width:460px;text-align:center;display:grid;gap:12px;justify-items:center;padding:32px}
+.gate p{margin:0;color:var(--mut)}
+[hidden]{display:none!important}
+@media (max-width:860px){
+.app{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+.side{flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px 16px;border-right:0;border-bottom:1px solid var(--line);gap:8px}
+body.desk .side{padding-top:36px}
+.brand{padding:0 8px 0 0}.side .cap,.grow,.status{display:none}
+.nav{flex-direction:row;overflow-x:auto;flex:1 1 100%;order:3}
+.nav button{white-space:nowrap}
+.inset{margin:0;padding:6px 6px 6px 12px;display:flex;align-items:center;gap:8px;margin-left:auto}
+.inset .fname{margin:0;max-width:160px}.two{display:flex}
+#undo{width:auto}
+main{padding:20px 16px}
+.prog{left:0}
+.stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+.duo{grid-template-columns:1fr}
+.opts{grid-template-columns:1fr}.opts .acts{grid-column:1;grid-row:auto;justify-content:flex-start;margin-top:10px}
+}
+@media (max-width:600px){.c-why{display:none}h1{font-size:28px}.bars li{grid-template-columns:96px minmax(0,1fr) 64px}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="side">
+  <div class="brand"><canvas id="logo" width="68" height="68" aria-hidden="true"></canvas><div><b>Downloads</b><small>Cleanup</small></div></div>
+  <div class="cap">Menu</div>
+  <nav class="nav" id="nav">
+    <button data-p="overview"><svg class="ico" viewBox="0 0 18 18"><rect x="2.75" y="2.75" width="5.5" height="5.5" rx="1.6"/><rect x="9.75" y="2.75" width="5.5" height="5.5" rx="1.6"/><rect x="2.75" y="9.75" width="5.5" height="5.5" rx="1.6"/><rect x="9.75" y="9.75" width="5.5" height="5.5" rx="1.6"/></svg>Overview</button>
+    <button data-p="organize"><svg class="ico" viewBox="0 0 18 18"><path d="M2.5 13V5.2c0-.7.5-1.2 1.2-1.2h3.4l1.6 2h5.6c.7 0 1.2.5 1.2 1.2V13c0 .8-.6 1.5-1.4 1.5H3.9c-.8 0-1.4-.7-1.4-1.5z"/></svg>Organize</button>
+    <button data-p="duplicates"><svg class="ico" viewBox="0 0 18 18"><rect x="2.5" y="6" width="9" height="9.5" rx="2"/><path d="M6.5 4.5c0-1.1.9-2 2-2h5c1.1 0 2 .9 2 2V10c0 1.1-.9 2-2 2"/></svg>Duplicates</button>
+    <button data-p="archive"><svg class="ico" viewBox="0 0 18 18"><path d="M3 10.5V15h12v-4.5M9 2.8v8.7M5.5 6.2 9 2.8l3.5 3.4"/></svg>Free up space</button>
+  </nav>
+  <div class="grow"></div>
+  <div class="inset"><div class="cap">Cleaning</div><div class="fname" id="fname">~/Downloads</div>
+    <div class="two"><button class="btn sec sm" id="chg">Change</button><button class="btn sec sm" id="opn">Open</button></div></div>
+  <button class="btn sec block" id="undo" disabled><svg class="ico" viewBox="0 0 18 18"><path d="M4 5.5h6a4.5 4.5 0 0 1 0 9H6.5M6.8 2.7 4 5.5l2.8 2.8"/></svg>Undo last cleanup</button>
+  <div class="status" id="status" role="status">Ready</div>
+</aside>
+<main>
+  <div class="prog" id="prog"></div>
+  <div class="demo" id="demo"><p><b>Preview with sample files.</b> Nothing on your computer is touched here. Install the app to clean your real folders.</p><button class="btn pri" id="inst" hidden>Install as app</button><span class="small" id="instnote"></span></div>
+  <header><h1 id="title">Overview</h1><p class="sub" id="sub"></p></header>
+
+  <section id="p-overview">
+    <div class="stats">
+      <div class="card stat"><span>Files</span><b id="s-files">–</b></div>
+      <div class="card stat"><span>Total size</span><b id="s-size">–</b></div>
+      <div class="card stat"><span>You could free</span><b id="s-save">–</b></div>
+      <div class="card stat"><span>Free on disk</span><b id="s-free">–</b></div>
+    </div>
+    <div class="duo" style="margin-top:16px">
+      <div class="card"><h2>Space by type</h2><ul class="bars" id="bars"></ul></div>
+      <div class="card"><h2>Biggest files</h2><ul class="big" id="big"></ul></div>
+    </div>
+    <div class="card" style="margin-top:16px"><h2>Suggestions</h2><div class="sug" id="sug"></div></div>
+  </section>
+
+  <section class="card opts" id="p-organize" hidden>
+    <h2>Sort loose files into folders</h2>
+    <div class="acts"><button class="btn pri" data-run="organize">Preview</button></div>
+    <p>Files go into Images, Documents, Videos, Installers and more. Folders you made yourself, unfinished downloads and anything from the last 5 minutes are left alone, and nothing is ever overwritten.</p>
+    <div class="body"><label class="chk"><input type="checkbox" id="bydate">Also split by month (e.g. Images/2026-12)</label></div>
+  </section>
+
+  <section class="card opts" id="p-duplicates" hidden>
+    <h2>Find duplicate files</h2>
+    <div class="acts"><button class="btn sec" id="trashdups">Empty _Duplicates to Trash</button><button class="btn pri" data-run="duplicates">Find duplicates</button></div>
+    <p>Compares the actual contents, so copies are found even when the names differ. The oldest copy stays; extras go into “_Duplicates” so you can check them before emptying it.</p>
+  </section>
+
+  <section class="card opts" id="p-archive" hidden>
+    <h2>Move files somewhere else</h2>
+    <div class="acts"><button class="btn pri" data-run="archive">Preview</button></div>
+    <p>Send old or large files to an external drive, a NAS, or a Dropbox, Google Drive, iCloud or OneDrive folder. Subfolders are kept.</p>
+    <div class="body">
+      <div class="field"><span>Move to</span><div class="dest"><input class="in" id="dest" placeholder="Choose a drive or folder" spellcheck="false"><button class="btn sec" id="pickdest"><svg class="ico" viewBox="0 0 18 18"><path d="M2.5 13V5.2c0-.7.5-1.2 1.2-1.2h3.4l1.6 2h5.6c.7 0 1.2.5 1.2 1.2V13c0 .8-.6 1.5-1.4 1.5H3.9c-.8 0-1.4-.7-1.4-1.5z"/></svg>Choose</button></div></div>
+      <div class="filters">
+        <label class="field"><span>Not opened in (days)</span><input class="in" id="days" inputmode="numeric" value="90"></label>
+        <label class="field"><span>Bigger than (MB)</span><input class="in" id="mb" inputmode="decimal" placeholder="Any size"></label>
+        <label class="field"><span>Type</span><select class="in" id="type"></select></label>
+      </div>
+      <p class="small" style="margin-top:8px">Leave a box blank to ignore it.</p>
+    </div>
+  </section>
+
+  <section class="card prev" id="preview" hidden>
+    <div class="ph"><h2>Preview</h2><span class="small">Nothing changes until you press Apply. Untick anything you want to keep where it is.</span></div>
+    <div class="tw"><table><thead><tr><th><input type="checkbox" id="all" aria-label="Select all" checked></th><th>File</th><th>Goes to</th><th class="c-why">Why</th><th>Size</th></tr></thead><tbody id="rows"></tbody></table>
+      <div class="empty" id="empty"></div></div>
+    <div class="pf"><span class="muted" id="plabel"></span><button class="btn sec" id="clear" disabled>Clear</button><button class="btn pri" id="apply" disabled>Apply changes</button></div>
+  </section>
+</main>
+</div>
+
+<div class="gate" id="gate" hidden><div class="card"><canvas id="logo2" width="128" height="128" style="width:64px;height:64px" aria-hidden="true"></canvas>
+  <h2 style="font-size:20px">Let Downloads Cleanup see your files</h2>
+  <p id="gtext">To sort, compare and move files, the app needs access to the folders on this computer. It only changes files when you press Apply, and every change can be undone.</p>
+  <button class="btn pri" id="gbtn">Allow access</button></div></div>
+<div class="modal" id="modal" hidden><div class="dlg" role="dialog" aria-modal="true" id="dlg"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script type="module">
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const DAY = 864e5, JOURNAL = ".cleanup-journal", DUPS = "_Duplicates";
+const CATS = {
+  Images:[".jpg",".jpeg",".png",".gif",".bmp",".tiff",".tif",".webp",".heic",".heif",".svg",".ico",".raw",".cr2",".nef",".arw",".dng"],
+  Design:[".psd",".ai",".indd",".xd",".fig",".sketch",".aep",".prproj",".blend",".c4d",".eps",".afdesign",".afphoto"],
+  Videos:[".mp4",".mov",".avi",".mkv",".wmv",".flv",".webm",".m4v",".mpg",".mpeg",".3gp",".mts",".m2ts"],
+  Audio:[".mp3",".wav",".aac",".flac",".ogg",".m4a",".wma",".aiff",".aif",".mid",".midi"],
+  Documents:[".pdf",".doc",".docx",".odt",".rtf",".txt",".md",".pages",".epub",".mobi"],
+  Spreadsheets:[".xls",".xlsx",".ods",".csv",".tsv",".numbers"],
+  Presentations:[".ppt",".pptx",".odp",".key"],
+  Archives:[".zip",".rar",".7z",".tar",".gz",".tgz",".bz2",".xz"],
+  Installers:[".dmg",".pkg",".exe",".msi",".deb",".rpm",".appimage",".apk",".iso"],
+  Code:[".py",".js",".ts",".html",".css",".json",".xml",".yml",".yaml",".sh",".bat",".ps1",".java",".c",".cpp",".h",".go",".rs",".rb",".php",".sql",".ipynb"],
+  Fonts:[".ttf",".otf",".woff",".woff2"],
+};
+const COLORS = ["#6366F1","#06B6D4","#F59E0B","#10B981","#EC4899","#8B5CF6","#F97316","#14B8A6","#EF4444","#84CC16","#0EA5E9","#A855F7","#94A3B8"];
+const PARTIAL = new Set([".crdownload",".part",".partial",".download",".tmp",".opdownload"]);
+const IGNORED = new Set([".DS_Store","desktop.ini","Thumbs.db",".localized"]);
+const ext = n => { const i = n.lastIndexOf("."); return i > 0 ? n.slice(i).toLowerCase() : ""; };
+const catFor = n => { const e = ext(n); for (const [c, l] of Object.entries(CATS)) if (l.includes(e)) return c; return "Other"; };
+const isPartial = n => PARTIAL.has(ext(n));
+const isIgnored = n => IGNORED.has(n) || n.startsWith(".");
+const size = n => { const u = ["B","KB","MB","GB","TB"]; let i = 0; while (n >= 1024 && i < 4) { n /= 1024; i++; } return i ? n.toFixed(1) + " " + u[i] : n + " B"; };
+const plural = (n, w) => `${n.toLocaleString()} ${w}${n === 1 ? "" : "s"}`;
+
+// ---------------------------------------------------------------- environment
+let fs, shell, SEP = "/", HOME = "", platform = "", demo = true, diskFree = async () => null;
+const join = (...p) => p.filter(Boolean).join(SEP).replace(SEP === "/" ? /\/+/g : /\\+/g, SEP);
+const dirname = p => { const i = p.lastIndexOf(SEP); if (i <= 0) return SEP; const d = p.slice(0, i); return /^[A-Za-z]:$/.test(d) ? d + SEP : d; };
+const basename = p => p.slice(p.lastIndexOf(SEP) + 1);
+const rel = (p, root) => p.startsWith(root + SEP) ? p.slice(root.length + 1) : p;
+const under = (p, dir) => p === dir || p.startsWith(dir.endsWith(SEP) ? dir : dir + SEP);
+const pretty = p => (HOME && under(p, HOME) ? "~" + p.slice(HOME.length) : p) || p;
+const code = e => String(e?.message || e).split(":")[0];
+
+async function pool(items, n, fn) {
+  let i = 0;
+  await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) await fn(items[i++]); }));
+}
+
+async function scan(root, recursive, onCount) {
+  const out = [], dirs = [root];
+  while (dirs.length) {
+    const d = dirs.pop();
+    let ents;
+    try { ents = await fs.readdir(d); } catch (e) { if (d === root) throw e; continue; }
+    const files = [];
+    for (const e of ents) {
+      if (e.isSymbolicLink || isIgnored(e.name)) continue;
+      const p = join(d, e.name);
+      if (e.isDirectory) { if (recursive && e.name !== JOURNAL && e.name !== DUPS) dirs.push(p); }
+      else if (e.isFile) files.push(p);
+    }
+    await pool(files, 24, async p => {
+      try { const s = await fs.stat(p); out.push({ path: p, name: basename(p), size: s.size, mtime: s.mtimeMs }); } catch {}
+    });
+    onCount?.(out.length);
+  }
+  return out.sort((a, b) => a.path < b.path ? -1 : 1);
+}
+
+async function unique(dst, taken) {
+  const d = dirname(dst), b = basename(dst), i = b.lastIndexOf(".");
+  const stem = i > 0 ? b.slice(0, i) : b, sfx = i > 0 ? b.slice(i) : "";
+  let c = dst, n = 1;
+  while (taken.has(c.toLowerCase()) || await fs.exists(c)) c = join(d, `${stem} (${n++})${sfx}`);
+  taken.add(c.toLowerCase());
+  return c;
+}
+
+async function hash(p) {
+  const data = await fs.readFile(p);
+  const buf = await crypto.subtle.digest("SHA-256", data);
+  return Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, "0")).join("");
+}
+
+const looksCopy = n => / copy|\(\d\)/i.test(n);
+async function dupGroups(files) {
+  const bySize = new Map();
+  for (const f of files) if (f.size > 0 && !isPartial(f.name)) bySize.set(f.size, [...(bySize.get(f.size) || []), f]);
+  const groups = [];
+  for (const same of bySize.values()) {
+    if (same.length < 2) continue;
+    const byHash = new Map();
+    await pool(same, 4, async f => {
+      try { const h = await hash(f.path); byHash.set(h, [...(byHash.get(h) || []), f]); } catch {}
+    });
+    for (const g of byHash.values()) if (g.length > 1) {
+      g.sort((a, b) => a.mtime - b.mtime || looksCopy(a.name) - looksCopy(b.name) || a.name.length - b.name.length);
+      groups.push(g);
+    }
+  }
+  return groups;
+}
+
+// ---------------------------------------------------------------- planners
+const month = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; };
+
+async function planOrganize(root, byDate) {
+  const plan = { action: "organize", root, moves: [], skipped: [] }, taken = new Set(), now = Date.now();
+  for (const f of await scan(root, false)) {
+    if (isPartial(f.name)) { plan.skipped.push([f, "Still downloading"]); continue; }
+    if (now - f.mtime < 5 * 60e3) { plan.skipped.push([f, "Changed in the last 5 min"]); continue; }
+    const cat = catFor(f.name);
+    const folder = byDate ? join(root, cat, month(f.mtime)) : join(root, cat);
+    plan.moves.push({ src: f.path, dst: await unique(join(folder, f.name), taken), reason: cat, size: f.size, on: true });
+  }
+  return plan;
+}
+
+async function planArchive(root, dest, { days, minBytes, cat }) {
+  if (dest === root) throw new Error("Pick a destination other than the folder you're cleaning.");
+  if (under(root, dest)) throw new Error("The destination can't be a folder that contains the one you're cleaning.");
+  const plan = { action: "archive", root, moves: [], skipped: [] }, taken = new Set(), now = Date.now();
+  for (const f of await scan(root, true, n => status(`Looking through ${plural(n, "file")}…`))) {
+    if (under(f.path, dest)) continue;
+    if (isPartial(f.name)) { plan.skipped.push([f, "Still downloading"]); continue; }
+    const why = [];
+    if (days != null) { const age = (now - f.mtime) / DAY; if (age < days) continue; why.push(`${Math.round(age)} days old`); }
+    if (minBytes != null) { if (f.size < minBytes) continue; why.push(size(f.size)); }
+    if (cat && catFor(f.name) !== cat) continue;
+    plan.moves.push({ src: f.path, dst: await unique(join(dest, rel(f.path, root)), taken), reason: why.join(", "), size: f.size, on: true });
+  }
+  return plan;
+}
+
+async function planDedupe(root) {
+  const plan = { action: "dedupe", root, moves: [], skipped: [] }, taken = new Set();
+  const files = await scan(root, true, n => status(`Looking through ${plural(n, "file")}…`));
+  status("Comparing file contents…");
+  for (const [keep, ...extra] of await dupGroups(files))
+    for (const f of extra)
+      plan.moves.push({ src: f.path, dst: await unique(join(root, DUPS, f.name), taken), reason: `Same as ${rel(keep.path, root)}`, size: f.size, on: true });
+  return plan;
+}
+
+// ---------------------------------------------------------------- doing it, and undoing it
+async function move(a, b) {
+  try { await fs.rename(a, b); }
+  catch (e) {
+    if (code(e) !== "EXDEV") throw e;             // another drive: copy, check, then remove the original
+    await fs.copyFile(a, b);
+    const [s1, s2] = await Promise.all([fs.stat(a), fs.stat(b)]);
+    if (s1.size !== s2.size) throw new Error(`Copy of ${basename(a)} didn't match; the original was kept.`);
+    await fs.rm(a);
+  }
+}
+
+const stamp = () => { const d = new Date(), p = (n, w = 2) => String(n).padStart(w, "0");
+  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${p(d.getMilliseconds() * 1000, 6)}`; };
+
+async function execute(plan) {
+  const moves = plan.moves.filter(m => m.on), done = [];
+  const dir = join(plan.root, JOURNAL), jpath = join(dir, `${stamp()}-${plan.action}.json`);
+  await fs.mkdir(dir, { recursive: true });
+  const save = () => fs.writeFile(jpath, JSON.stringify({ action: plan.action, root: plan.root, created: new Date().toISOString().slice(0, 19), zip_path: null, moves: done }, null, 2), "utf8");
+  try {
+    for (const m of moves) {
+      await fs.mkdir(dirname(m.dst), { recursive: true });
+      const dst = await fs.exists(m.dst) ? await unique(m.dst, new Set()) : m.dst;
+      await move(m.src, dst);
+      done.push({ src: m.src, dst });
+      if (done.length % 25 === 0) { await save(); status(`Moved ${done.length} of ${moves.length}…`); }
+    }
+  } finally { if (done.length) await save(); }
+  return done.length;
+}
+
+async function journals(root) {
+  try { return (await fs.readdir(join(root, JOURNAL))).filter(e => e.isFile && e.name.endsWith(".json")).map(e => join(root, JOURNAL, e.name)).sort(); }
+  catch { return []; }
+}
+
+async function pruneEmpty(folder, stop) {
+  while (folder !== stop && under(folder, stop)) {
+    let ents; try { ents = await fs.readdir(folder); } catch { return; }
+    if (ents.some(e => !IGNORED.has(e.name))) return;
+    for (const e of ents) await fs.rm(join(folder, e.name)).catch(() => {});
+    await fs.rmdir(folder).catch(() => {});
+    folder = dirname(folder);
+  }
+}
+
+async function undoLast(root) {
+  const js = await journals(root);
+  if (!js.length) return null;
+  const j = js[js.length - 1], data = JSON.parse(await fs.readFile(j, "utf8"));
+  let restored = 0, missing = 0;
+  for (const m of [...data.moves].reverse()) {
+    if (m.zipped || await fs.exists(m.src) || !await fs.exists(m.dst)) { missing++; continue; }
+    await fs.mkdir(dirname(m.src), { recursive: true });
+    await move(m.dst, m.src);
+    await pruneEmpty(dirname(m.dst), data.root);
+    restored++;
+  }
+  await fs.rename(j, j.replace(/\.json$/, ".undone"));
+  return { restored, missing };
+}
+
+async function report(root) {
+  const files = await scan(root, true, n => status(`Looking through ${plural(n, "file")}…`)), now = Date.now();
+  const byCat = new Map(); let total = 0, oldN = 0, oldB = 0, loose = 0; const partials = [];
+  for (const f of files) {
+    total += f.size;
+    const c = isPartial(f.name) ? "Unfinished" : catFor(f.name);
+    if (isPartial(f.name)) partials.push(f);
+    const e = byCat.get(c) || [0, 0]; e[0]++; e[1] += f.size; byCat.set(c, e);
+    if ((now - f.mtime) / DAY >= 90) { oldN++; oldB += f.size; }
+    if (dirname(f.path) === root) loose++;
+  }
+  status("Checking for duplicates…");
+  const groups = await dupGroups(files);
+  return {
+    count: files.length, total, oldN, oldB, loose, partials,
+    cats: [...byCat].sort((a, b) => b[1][1] - a[1][1]),
+    largest: [...files].sort((a, b) => b.size - a.size).slice(0, 6),
+    dupN: groups.length, dupB: groups.reduce((s, g) => s + g[0].size * (g.length - 1), 0),
+    free: await diskFree(root).catch(() => null),
+  };
+}
+
+// ---------------------------------------------------------------- sample files for the preview
+function demoFs() {
+  const H = "/Users/you", D = H + "/Downloads", now = Date.now(), nodes = new Map();
+  const mkd = p => { if (nodes.has(p)) return; nodes.set(p, { dir: true }); if (p !== "/") mkd(p.slice(0, p.lastIndexOf("/")) || "/"); };
+  const put = (r, mb, age, data) => { const p = D + "/" + r; mkd(p.slice(0, p.lastIndexOf("/"))); nodes.set(p, { size: Math.round(mb * 1048576), mtime: now - age * DAY, data: data ?? r }); };
+  [["Invoice-2026-03.pdf", .4, 260], ["Q3 Budget.xlsx", .7, 120], ["IMG_4821.HEIC", 3.1, 200], ["IMG_4822.HEIC", 3.4, 200],
+   ["brand-logo.png", 1.8, 150, "logo"], ["brand-logo (1).png", 1.8, 40, "logo"], ["Screen Recording 2026-11-02.mov", 412, 37],
+   ["podcast-ep12.mp3", 58, 95], ["Zoom.pkg", 21, 300], ["Figma-installer.dmg", 186, 210], ["fonts-bundle.zip", 12, 180],
+   ["pitch-deck-v4.pptx", 24, 30, "deck"], ["pitch-deck-v4 copy.pptx", 24, 12, "deck"], ["notes.txt", .01, 2], ["contract-signed.pdf", 1.2, 1],
+   ["receipt.pdf", .1, .001], ["big-video.mp4.crdownload", 800, .001], ["Client Work/brief.docx", .2, 100],
+   ["Client Work/moodboard.psd", 340, 220], ["Photos 2025/DSC_0012.jpg", 6, 400], ["Photos 2025/DSC_0013.jpg", 6.2, 400]].forEach(a => put(...a));
+  mkd(H + "/Desktop"); mkd(H + "/Documents"); mkd("/Volumes/Backup Drive/Archive");
+  const err = (c, p) => new Error(`${c}: ${p}`);
+  const kids = p => [...nodes.keys()].filter(k => k !== p && k.startsWith(p === "/" ? "/" : p + "/") && !k.slice(p === "/" ? 1 : p.length + 1).includes("/"));
+  const each = (p, f) => { for (const k of [...nodes.keys()]) if (k === p || k.startsWith(p + "/")) f(k); };
+  return {
+    home: H, downloads: D,
+    async readdir(p) { const n = nodes.get(p); if (!n) throw err("ENOENT", p); return kids(p).map(k => { const v = nodes.get(k); return { name: k.slice(k.lastIndexOf("/") + 1), isFile: !v.dir, isDirectory: !!v.dir, isSymbolicLink: false }; }); },
+    async stat(p) { const n = nodes.get(p); if (!n) throw err("ENOENT", p); return { size: n.dir ? 0 : n.size, mtimeMs: n.mtime ?? now, isFile: !n.dir, isDirectory: !!n.dir }; },
+    async exists(p) { return nodes.has(p); },
+    async mkdir(p) { mkd(p); },
+    async rename(a, b) { if (!nodes.has(a)) throw err("ENOENT", a); mkd(b.slice(0, b.lastIndexOf("/"))); each(a, k => { const v = nodes.get(k); nodes.delete(k); nodes.set(b + k.slice(a.length), v); }); },
+    async copyFile(a, b) { nodes.set(b, { ...nodes.get(a) }); },
+    async rm(p) { each(p, k => nodes.delete(k)); },
+    async rmdir(p) { if (kids(p).length) throw err("ENOTEMPTY", p); nodes.delete(p); },
+    async readFile(p, enc) { const n = nodes.get(p); if (!n || n.dir) throw err("ENOENT", p); return enc === "utf8" ? String(n.data) : new TextEncoder().encode(String(n.data)); },
+    async writeFile(p, data) { mkd(p.slice(0, p.lastIndexOf("/"))); nodes.set(p, { size: String(data).length, mtime: Date.now(), data: String(data) }); },
+  };
+}
+
+// ---------------------------------------------------------------- state and UI
+const S = { page: "overview", folder: "", plan: null, busy: false, rep: null, store: {} };
+try { S.store = JSON.parse(localStorage.getItem("dc.settings") || "{}"); } catch {}
+const keep = () => { try { localStorage.setItem("dc.settings", JSON.stringify(S.store)); } catch {} };
+const PAGES = {
+  overview: ["Overview", ""],
+  organize: ["Organize", "Sort loose files into folders by type."],
+  duplicates: ["Duplicates", "Find files with exactly the same contents."],
+  archive: ["Free up space", "Move old or large files to another drive or folder."],
+};
+const status = t => { $("#status").textContent = t; };
+let toastT;
+const toast = t => { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("on"), 3600); };
+
+function busy(on, label) {
+  S.busy = on; $("#prog").classList.toggle("on", on);
+  document.querySelectorAll("[data-run],#apply,#undo,#chg,#trashdups").forEach(b => b.disabled = on);
+  if (label) status(label);
+  if (!on) syncButtons();
+}
+async function task(label, fn) {
+  if (S.busy) return;
+  busy(true, label);
+  try { return await fn(); }
+  catch (e) { status("Something went wrong."); await dialog("That didn't work", String(e?.message || e), [["OK", "pri"]]); }
+  finally { busy(false); }
+}
+
+function dialog(title, text, buttons, extra) {
+  return new Promise(res => {
+    const d = $("#dlg");
+    d.innerHTML = `<h3>${esc(title)}</h3>${text ? `<p>${esc(text)}</p>` : ""}<div id="dx"></div><div class="acts">${buttons.map(([l, k], i) => `<button class="btn ${k || "sec"}" data-i="${i}">${esc(l)}</button>`).join("")}</div>`;
+    if (extra) extra($("#dx"));
+    const close = v => { $("#modal").hidden = true; document.removeEventListener("keydown", onKey); res(v); };
+    const onKey = e => { if (e.key === "Escape") close(null); };
+    document.addEventListener("keydown", onKey);
+    d.querySelectorAll(".acts button").forEach(b => b.onclick = () => close(buttons[b.dataset.i][2] ?? buttons[b.dataset.i][0]));
+    $("#modal").hidden = false;
+    (d.querySelector(".acts .pri") || d.querySelector(".acts button")).focus();
+  });
+}
+
+async function pickFolder(title, start) {
+  let cur = start;
+  const quick = [["Downloads", join(HOME, "Downloads")], ["Desktop", join(HOME, "Desktop")], ["Documents", join(HOME, "Documents")], ["Home", HOME]];
+  if (platform === "darwin" || demo) quick.push(["Drives", "/Volumes"]);
+  if (platform === "win32") for (const l of "CDEFG") quick.push([`${l}:`, `${l}:\\`]);
+  let box;
+  const draw = async () => {
+    let ents = [];
+    try { ents = (await fs.readdir(cur)).filter(e => e.isDirectory && !e.name.startsWith(".")).sort((a, b) => a.name.localeCompare(b.name)); }
+    catch { ents = null; }
+    const up = dirname(cur) !== cur ? `<button data-go="${esc(dirname(cur))}">↑ <span class="muted">Up one level</span></button>` : "";
+    box.innerHTML = `<div class="quick">${quick.map(([l, p]) => `<button class="btn sec sm" data-go="${esc(p)}">${esc(l)}</button>`).join("")}</div>
+      <input class="in" id="pathin" value="${esc(cur)}" spellcheck="false" aria-label="Folder path" style="margin-top:10px;width:100%">
+      <div class="dirs" style="margin-top:10px">${up}${ents === null ? `<p class="muted" style="padding:12px">Can't open this folder.</p>` :
+        ents.map(e => `<button data-go="${esc(join(cur, e.name))}"><svg class="ico" viewBox="0 0 18 18"><path d="M2.5 13V5.2c0-.7.5-1.2 1.2-1.2h3.4l1.6 2h5.6c.7 0 1.2.5 1.2 1.2V13c0 .8-.6 1.5-1.4 1.5H3.9c-.8 0-1.4-.7-1.4-1.5z"/></svg>${esc(e.name)}</button>`).join("") || `<p class="muted" style="padding:12px">No folders inside.</p>`}</div>`;
+    box.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { cur = b.dataset.go; draw(); });
+    $("#pathin").onchange = e => { cur = e.target.value.trim(); draw(); };
+  };
+  const r = await dialog(title, "", [["Cancel"], ["Use this folder", "pri", "use"]], el => { box = el; draw(); });
+  if (r !== "use") return null;
+  const typed = $("#pathin")?.value.trim() || cur;
+  return typed.replace(/^~(?=$|[\\/])/, HOME);
+}
+
+function show(page) {
+  S.page = page;
+  document.querySelectorAll("#nav button").forEach(b => b.dataset.p === page ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
+  $("#title").textContent = PAGES[page][0];
+  $("#sub").textContent = page === "overview" ? (S.rep ? `${plural(S.rep.count, "file")} · ${size(S.rep.total)}` : "") : PAGES[page][1];
+  for (const p of Object.keys(PAGES)) $("#p-" + p).hidden = p !== page;
+  $("#preview").hidden = page === "overview";
+  clearPlan();
+}
+
+function renderReport(r) {
+  S.rep = r;
+  $("#s-files").textContent = r.count.toLocaleString();
+  $("#s-size").textContent = size(r.total);
+  $("#s-save").textContent = size(r.dupB + r.oldB);
+  $("#s-free").textContent = r.free == null ? "–" : size(r.free);
+  const top = Math.max(1, ...r.cats.map(c => c[1][1]));
+  $("#bars").innerHTML = r.cats.slice(0, 7).map(([c, [n, b]], i) => `<li><span><i style="background:${COLORS[i % COLORS.length]}"></i>${esc(c)}</span>
+    <div class="bar" title="${esc(plural(n, "file"))}"><div style="width:${Math.max(2, b / top * 100).toFixed(1)}%;background:${COLORS[i % COLORS.length]}"></div></div><span class="num">${size(b)}</span></li>`).join("")
+    || `<li class="muted">This folder is empty.</li>`;
+  $("#big").innerHTML = r.largest.map((f, i) => `<li class="${shell ? "go" : ""}" data-i="${i}" title="${shell ? "Show in folder" : ""}"><span>${esc(rel(f.path, S.folder))}</span><span class="num">${size(f.size)}</span></li>`).join("");
+  $("#big").querySelectorAll("li.go").forEach(li => li.onclick = () => shell.showItemInFolder(r.largest[li.dataset.i].path).catch(() => {}));
+  const items = [];
+  if (r.loose) items.push([`${plural(r.loose, "loose file")} at the top of the folder`, "Organize", () => show("organize")]);
+  if (r.dupN) items.push([`${size(r.dupB)} taken up by duplicate copies`, "Review duplicates", () => show("duplicates")]);
+  if (r.oldN) items.push([`${plural(r.oldN, "file")} (${size(r.oldB)}) untouched for 90+ days`, "Free up space", () => show("archive")]);
+  if (r.partials.length) items.push([`${plural(r.partials.length, "unfinished download")} you can probably delete`, "Show", () => shell ? shell.showItemInFolder(r.partials[0].path).catch(() => {}) : toast("In the app, this shows the file in your folder.")]);
+  const shown = items.slice(0, 3);
+  $("#sug").innerHTML = shown.length ? shown.map(([t, b], i) => `<div><span>${esc(t)}</span><button class="btn soft" data-i="${i}">${esc(b)} →</button></div>`).join("") : `<p class="tidy">Everything looks tidy.</p>`;
+  $("#sug").querySelectorAll("button").forEach(b => b.onclick = shown[b.dataset.i][2]);
+  if (S.page === "overview") $("#sub").textContent = `${plural(r.count, "file")} · ${size(r.total)}`;
+}
+
+function renderPlan() {
+  const p = S.plan, rows = $("#rows");
+  if (!p) { rows.innerHTML = ""; }
+  else {
+    const LIMIT = 1500;
+    rows.innerHTML = p.moves.slice(0, LIMIT).map((m, i) => `<tr class="${m.on ? "" : "off"}"><td><input type="checkbox" data-i="${i}" ${m.on ? "checked" : ""} aria-label="Include ${esc(basename(m.src))}"></td>
+      <td title="${esc(m.src)}">${esc(rel(m.src, p.root))}</td><td title="${esc(m.dst)}">${esc(under(m.dst, p.root) ? rel(m.dst, p.root) : pretty(m.dst))}</td><td class="c-why">${esc(m.reason)}</td><td>${size(m.size)}</td></tr>`).join("")
+      + p.skipped.map(([f, why]) => `<tr class="skip"><td></td><td>${esc(rel(f.path, p.root))}</td><td>Left alone</td><td class="c-why">${esc(why)}</td><td>${size(f.size)}</td></tr>`).join("")
+      + (p.moves.length > LIMIT ? `<tr class="skip"><td></td><td colspan="4">…and ${plural(p.moves.length - LIMIT, "more file")}, all included</td></tr>` : "");
+  }
+  syncButtons();
+}
+
+function syncButtons() {
+  const p = S.plan, on = p ? p.moves.filter(m => m.on) : [];
+  const bytes = on.reduce((s, m) => s + m.size, 0);
+  $("#plabel").textContent = p && p.moves.length ? `Ready to move ${plural(on.length, "file")} · ${size(bytes)}` : "";
+  const em = $("#empty");
+  em.hidden = !!(p && (p.moves.length || p.skipped.length));
+  if (!p && !em.dataset.done) em.innerHTML = `Press ${S.page === "duplicates" ? "Find duplicates" : "Preview"} to see what would change.<br>You can check every file before anything moves.`;
+  if (p && !p.moves.length && !p.skipped.length) em.innerHTML = "Nothing to do here. Already tidy!";
+  $("#apply").disabled = S.busy || !on.length;
+  $("#clear").disabled = S.busy || !p;
+  $("#all").checked = !p || on.length === p.moves.length;
+  hasUndo().then(h => { $("#undo").disabled = S.busy || !h; });
+}
+const hasUndo = async () => S.folder && fs ? (await journals(S.folder)).length > 0 : false;
+
+function clearPlan() { S.plan = null; delete $("#empty").dataset.done; renderPlan(); }
+
+const refresh = msg => task("Looking through your files…", async () => {
+  renderReport(await report(S.folder));
+  status(msg || (demo ? "Showing sample files" : "Ready"));
+});
+
+async function run(kind) {
+  if (kind === "archive") {
+    const dest = $("#dest").value.trim().replace(/^~(?=$|[\\/])/, HOME);
+    const days = $("#days").value.trim(), mb = $("#mb").value.trim();
+    if (!dest) return dialog("Choose where to move files", "Pick a destination first, like an external drive or a cloud-synced folder.", [["OK", "pri"]]);
+    if ((days && isNaN(+days)) || (mb && isNaN(+mb))) return dialog("Check the numbers", "Days and MB need to be numbers, or left blank.", [["OK", "pri"]]);
+    if (!days && !mb) return dialog("Narrow it down", "Fill in days, MB or both, so we don't move everything.", [["OK", "pri"]]);
+    Object.assign(S.store, { archiveTo: dest, days }); keep();
+    return task("Finding files to move…", async () => { S.plan = await planArchive(S.folder, dest, { days: days ? +days : null, minBytes: mb ? +mb * 1048576 : null, cat: $("#type").value }); renderPlan(); status("Ready"); });
+  }
+  if (kind === "organize") return task("Working out where things go…", async () => { S.plan = await planOrganize(S.folder, $("#bydate").checked); renderPlan(); status("Ready"); });
+  if (kind === "duplicates") return task("Looking for duplicates…", async () => { S.plan = await planDedupe(S.folder); renderPlan(); status("Ready"); });
+}
+
+async function apply() {
+  const on = S.plan.moves.filter(m => m.on), bytes = on.reduce((s, m) => s + m.size, 0);
+  const where = S.plan.action === "archive" ? ` to ${pretty(dirname(on[0].dst) === S.plan.root ? on[0].dst : $("#dest").value.trim())}` : "";
+  const ok = await dialog("Apply changes?", `This will move ${plural(on.length, "file")} (${size(bytes)})${where}.\nYou can undo it afterwards with Undo last cleanup.`, [["Cancel"], ["Move files", "pri", "go"]]);
+  if (ok !== "go") return;
+  await task("Moving files…", async () => {
+    const n = await execute(S.plan);
+    S.plan = null; $("#empty").dataset.done = "1";
+    $("#empty").innerHTML = `<span><b>Done.</b> ${esc(plural(n, "file"))} moved.<br>Changed your mind? Use Undo last cleanup.</span>`;
+    renderPlan();
+    toast(`Done: ${plural(n, "file")} moved${demo ? " (sample files)" : ""}.`);
+  });
+  refresh(`Done. Use Undo if you change your mind.`);
+}
+
+async function undo() {
+  const ok = await dialog("Undo the last cleanup?", "Files from the last cleanup go back to where they were.", [["Cancel"], ["Undo", "pri", "go"]]);
+  if (ok !== "go") return;
+  await task("Putting files back…", async () => {
+    const r = await undoLast(S.folder);
+    clearPlan();
+    toast(r ? `Restored ${plural(r.restored, "file")}${r.missing ? `; ${r.missing} had moved since` : ""}.` : "Nothing to undo.");
+  });
+  refresh();
+}
+
+async function trashDups() {
+  const d = join(S.folder, DUPS);
+  if (!await fs.exists(d)) return dialog("No _Duplicates folder yet", "Run Find duplicates and apply it first.", [["OK", "pri"]]);
+  const files = await scan(d, true), bytes = files.reduce((s, f) => s + f.size, 0);
+  const ok = await dialog("Empty _Duplicates?", `Move ${plural(files.length, "file")} (${size(bytes)}) to the Trash. You can still get them back from the Trash until you empty it.`, [["Cancel"], ["Move to Trash", "pri", "go"]]);
+  if (ok !== "go") return;
+  await task("Moving to Trash…", async () => { if (shell) await shell.trashItem(d); else await fs.rm(d, { recursive: true }); toast(`Freed ${size(bytes)}.`); });
+  refresh();
+}
+
+async function setFolder(p) {
+  S.folder = p; S.store.folder = p; keep();
+  $("#fname").textContent = pretty(p); $("#fname").title = p;
+  clearPlan();
+  await refresh();
+}
+
+// ---------------------------------------------------------------- icon
+function drawIcon(cv) {
+  const s = cv.width, c = cv.getContext("2d"), r = s * .28;
+  c.clearRect(0, 0, s, s);
+  const g = c.createLinearGradient(0, 0, s, s); g.addColorStop(0, "#4F46E5"); g.addColorStop(1, "#7C3AED");
+  c.fillStyle = g; c.beginPath(); c.roundRect(0, 0, s, s, r); c.fill();
+  const k = s / 30; c.strokeStyle = "#fff"; c.lineWidth = 1.7 * k; c.lineCap = c.lineJoin = "round";
+  c.translate(s * .2, s * .2); c.beginPath();
+  c.moveTo(3 * k, 10.5 * k); c.lineTo(3 * k, 15 * k); c.lineTo(15 * k, 15 * k); c.lineTo(15 * k, 10.5 * k);
+  c.moveTo(9 * k, 2.8 * k); c.lineTo(9 * k, 11 * k); c.moveTo(5.5 * k, 7.6 * k); c.lineTo(9 * k, 11 * k); c.lineTo(12.5 * k, 7.6 * k);
+  c.stroke(); c.setTransform(1, 0, 0, 1, 0, 0);
+  return cv.toDataURL("image/png");
+}
+
+// ---------------------------------------------------------------- wiring
+document.querySelectorAll("#nav button").forEach(b => b.onclick = () => show(b.dataset.p));
+document.querySelectorAll("[data-run]").forEach(b => b.onclick = () => run(b.dataset.run));
+$("#apply").onclick = apply; $("#undo").onclick = undo; $("#clear").onclick = clearPlan; $("#trashdups").onclick = trashDups;
+$("#rows").onchange = e => { const i = e.target.dataset.i; if (i == null) return; S.plan.moves[i].on = e.target.checked; e.target.closest("tr").className = e.target.checked ? "" : "off"; syncButtons(); };
+$("#all").onchange = e => { if (!S.plan) return; S.plan.moves.forEach(m => m.on = e.target.checked); renderPlan(); };
+$("#chg").onclick = async () => { const p = await pickFolder("Choose the folder to clean", S.folder); if (p) setFolder(p); };
+$("#pickdest").onclick = async () => { const p = await pickFolder("Where should files be moved?", $("#dest").value.trim() || HOME); if (p) { $("#dest").value = p; S.store.archiveTo = p; keep(); } };
+$("#opn").onclick = () => shell ? shell.openPath(S.folder).catch(e => toast(String(e.message))) : toast("In the app, this opens the folder.");
+$("#type").innerHTML = ["", ...Object.keys(CATS), "Other"].map(c => `<option value="${c}">${c || "All types"}</option>`).join("");
+drawIcon($("#logo")); drawIcon($("#logo2"));
+
+async function start(sample) {
+  demo = sample;
+  if (sample) { fs = demoFs(); HOME = fs.home; SEP = "/"; diskFree = async () => 61.2 * 1073741824; }
+  $("#demo").hidden = !sample;
+  $("#dest").value = S.store.archiveTo || (sample ? "/Volumes/Backup Drive/Archive" : "");
+  $("#days").value = S.store.days ?? "90";
+  show("overview");
+  await setFolder(sample ? fs.downloads : (S.store.folder || join(HOME, "Downloads")));
+}
+
+async function startReal(desktop) {
+  fs = desktop.fs; shell = desktop.shell;
+  platform = await desktop.os.platform().catch(() => "");
+  HOME = await desktop.os.homedir();
+  SEP = platform === "win32" ? "\\" : "/";
+  diskFree = async root => {
+    if (platform === "win32") {
+      const d = root[0]; if (!/^[A-Za-z]$/.test(d)) return null;
+      const r = await desktop.childProcess.exec(`powershell -NoProfile -Command "(Get-PSDrive ${d}).Free"`, { timeout: 8000 });
+      return +r.stdout.trim() || null;
+    }
+    if (/["$`\\]/.test(root)) return null;
+    const r = await desktop.childProcess.exec(`df -Pk "${root}"`, { timeout: 8000 });
+    const cols = r.stdout.trim().split("\n").pop().split(/\s+/);
+    return +cols[3] * 1024 || null;
+  };
+  $("#gate").hidden = true;
+  await start(false);
+}
+
+async function boot() {
+  start(true);                                        // sample files show at once
+  const desktop = window.claude?.use ? await window.claude.use("desktop").catch(() => null) : null;
+  if (desktop?.fs) {
+    document.body.classList.add("desk");
+    desktop.app.dock.setIcon(drawIcon(Object.assign(document.createElement("canvas"), { width: 256, height: 256 }))).catch(() => {});
+    desktop.window.setOptions({ titleBarStyle: "hiddenInset", minWidth: 960, minHeight: 680 }).catch(() => {});
+    if (!S.store.placed) desktop.window.place({ anchor: "center", width: 1180, height: 820 }).then(() => { S.store.placed = 1; keep(); }).catch(() => {});
+    const gate = async st => {
+      if (st === "granted") return startReal(desktop);
+      $("#gate").hidden = false;
+      const btn = $("#gbtn");
+      if (st === "denied") { $("#gtext").textContent = "Access was turned off. Turn on full access in the app's permissions to clean your folders."; btn.textContent = "Open permissions"; btn.onclick = () => desktop.permissions.manage().then(() => desktop.permissions.state("full-access")).then(gate).catch(() => {}); }
+      else if (st === "unavailable") { $("#gtext").textContent = "File access isn't available right now. Make sure you're signed in to Claude with the account that installed this app, then try again."; btn.textContent = "Try again"; btn.onclick = () => desktop.permissions.state("full-access").then(gate); }
+      else { btn.textContent = "Allow access"; btn.onclick = () => desktop.permissions.request(["full-access"]).then(m => gate(m["full-access"])).catch(e => toast(String(e.message))); }
+    };
+    gate(await desktop.permissions.state("full-access").catch(() => "unavailable"));
+    return;
+  }
+  const inst = desktop?.install, b = $("#inst");
+  const offer = async st => {
+    if (st === "available" || (st === "installed" && inst.open)) {
+      b.hidden = false; b.textContent = st === "installed" ? "Open app" : "Install as app"; $("#instnote").textContent = "";
+      b.onclick = () => (st === "installed" ? inst.open() : inst.request()).then(r => offer(r === "installed" ? "installed" : st)).catch(() => {});
+    } else { b.hidden = true; $("#instnote").textContent = "Open this in the Claude desktop app to install it."; }
+  };
+  offer(inst ? await inst.state().catch(() => "unavailable") : "unavailable");
+}
+window.DC = { S, planOrganize, planArchive, planDedupe, execute, undoLast, report, get fs() { return fs; } };
+boot();
+}
+</script>
+</body>
+</html>

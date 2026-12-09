@@ -8,7 +8,17 @@ old or large files to another drive to free up space.
 
 Works on Mac, Windows and Linux with Python 3.9 or newer. Nothing else to install.
 
-## Desktop app
+## Install from Claude (easiest)
+
+The app is also published as a Claude artifact: **https://claude.ai/artifact/2r4msE4mCcjnQyyYRtST5M**
+
+Open that link in the **Claude desktop app** and press **Install as app**. It gets its own
+window and icon, asks once for permission to access your files, and needs no Python. Its
+source is [`artifact/index.html`](artifact/index.html). It uses the same undo history
+(`.cleanup-journal`) as the Python version, so either one can undo the other's moves. The
+one thing it doesn't do is zip files when archiving; use the Python version for that.
+
+## Desktop app (Python)
 
 ![Downloads Cleanup: overview](docs/screenshot-overview.png)
 
