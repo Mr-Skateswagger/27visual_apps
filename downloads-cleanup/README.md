@@ -10,7 +10,9 @@ Works on Mac, Windows and Linux with Python 3.9 or newer. Nothing else to instal
 
 ## Desktop app
 
-![Downloads Cleanup desktop app](docs/screenshot-organize.png)
+![Downloads Cleanup: overview](docs/screenshot-overview.png)
+
+![Downloads Cleanup: organize preview](docs/screenshot-organize.png)
 
 **Open it by double-clicking:**
 - **Mac:** `Downloads Cleanup.command`. The first time, right-click it and choose
@@ -21,14 +23,17 @@ Works on Mac, Windows and Linux with Python 3.9 or newer. Nothing else to instal
 Or from a terminal: `python3 -m downloads_cleanup` (no command opens the app).
 
 **How it works:**
-1. **Overview** shows what's in the folder, your biggest files, and where you can save space.
-2. Choose a tab (**Organize**, **Duplicates** or **Free up space**) and press **Preview**.
+1. **Overview** shows what's in the folder, space by type, your biggest files, and
+   suggestions you can click to jump straight to the fix.
+2. Pick **Organize**, **Duplicates** or **Free up space** in the sidebar and press **Preview**.
 3. Check the list. Select any files you want to keep where they are and press
-   **Leave selected where they are**.
-4. Press **Apply**. Changed your mind? **Undo last cleanup** puts everything back.
+   **Leave selected out**.
+4. Press **Apply changes**. Changed your mind? **Undo last cleanup** in the sidebar puts
+   everything back.
 
-It remembers your folder and archive destination between sessions. Use **Change…** to
-clean a different folder, like your Desktop.
+It remembers your folder and archive destination between sessions. Use **Change** in the
+sidebar to clean a different folder, like your Desktop. It looks the same on Mac,
+Windows and Linux.
 
 **Needs Python 3.9+ with Tk:**
 - **Windows:** the python.org installer includes Tk.

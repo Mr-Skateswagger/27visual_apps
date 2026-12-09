@@ -52,9 +52,19 @@ def wait(a, timeout=10.0):
 
 def test_overview_loads(app):
     assert "4 files" in app.summary.get()
-    assert len(app.types_tree.get_children()) == 3  # Documents, Images, Audio
-    assert "duplicate" in app.tips.cget("text")
+    assert [c for c, _, _ in app.type_rows] == ["Documents", "Images", "Audio"]
+    assert len(app.big_tree.get_children()) == 4
+    assert any("duplicate" in t for t in app.suggestion_texts)
+    assert any("loose file" in t for t in app.suggestion_texts)
     assert str(app.undo_btn.cget("state")) == "disabled"
+
+
+def test_navigation(app):
+    for page in ("organize", "duplicates", "archive", "overview"):
+        app.show_page(page)
+        app.root.update()
+        assert app.page_title.get()
+        assert str(app.nav[page].cget("style")) == "NavOn.TButton"
 
 
 def test_organize_preview_exclude_apply_undo(app):
