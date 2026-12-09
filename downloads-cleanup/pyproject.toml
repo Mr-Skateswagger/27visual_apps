@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "downloads-cleanup"
+version = "0.1.0"
+description = "Organize, de-duplicate and archive your Downloads folder, with preview and undo."
+requires-python = ">=3.9"
+
+[project.scripts]
+downloads-cleanup = "downloads_cleanup.cli:main"
+
+[tool.setuptools]
+packages = ["downloads_cleanup"]

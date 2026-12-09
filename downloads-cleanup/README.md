@@ -1,0 +1,89 @@
+# Downloads Cleanup
+
+Tidy your Downloads folder: file things into folders by type, find duplicates, and move
+old or large files to another drive to free up space.
+
+**Safe by default:** every command shows a preview first and changes nothing until you add
+`--apply`. Every run is logged, so `undo` puts files back where they were.
+
+Needs Python 3.9 or newer. Nothing else to install. Works on Mac, Windows and Linux.
+
+## Install
+
+```bash
+cd downloads-cleanup
+pip install .            # gives you the `downloads-cleanup` command
+# or run it without installing:
+python3 -m downloads_cleanup --help
+```
+
+## Commands
+
+### `report`: see what's taking up space
+```bash
+downloads-cleanup report
+```
+Shows size by file type, your biggest files, how much is old, how much is duplicated,
+and any unfinished downloads.
+
+### `organize`: file loose files into folders by type
+```bash
+downloads-cleanup organize              # preview
+downloads-cleanup organize --apply      # do it
+downloads-cleanup organize --by-date --apply   # Images/2026-03/, Documents/2026-04/ ...
+```
+Folders created: Images, Design, Videos, Audio, Documents, Spreadsheets, Presentations,
+Archives, Installers, Code, Fonts, Other.
+
+It leaves these alone: folders you already made, hidden/system files, downloads still in
+progress (`.crdownload`, `.part`, ...), and anything modified in the last 5 minutes
+(change with `--grace`). If a name is taken, it saves as `name (1).ext` and never overwrites.
+
+### `archive`: move files somewhere else to save space
+```bash
+# Move anything untouched for 6 months to an external drive
+downloads-cleanup archive --older-than 180 --to "/Volumes/MyDrive/Downloads Archive" --apply
+
+# Move big videos only
+downloads-cleanup archive --larger-than 500MB --category Videos --to "D:\Archive" --apply
+
+# Compress into a single .zip at the destination
+downloads-cleanup archive --older-than 90 --zip --to ~/Archive --apply
+```
+The destination can be an external drive, a NAS, or a cloud-synced folder
+(Google Drive, Dropbox, iCloud, OneDrive). Subfolders are kept. With `--zip`, the archive
+is checked before any original is removed.
+
+### `dedupe`: find identical files
+```bash
+downloads-cleanup dedupe --apply
+```
+Compares actual file contents (not just names). Keeps the oldest copy and moves the
+extras into `_Duplicates/` so you can look before you empty it.
+
+### `undo`
+```bash
+downloads-cleanup undo            # undo the last run
+downloads-cleanup undo --list     # see past runs
+downloads-cleanup undo --run 20261209-1430   # undo a specific one
+```
+
+## Options for every command
+- `--folder PATH`: clean a folder other than `~/Downloads` (e.g. your Desktop)
+- `--yes`: skip the "Go ahead?" question (useful for scheduling)
+- `--show-all`: list every file in the preview
+- `--config FILE`: your own categories, for example:
+
+```json
+{ "categories": { "Receipts": [".pdf"], "Camera RAW": [".cr3", ".nef"] } }
+```
+
+## Run it automatically
+- **Mac/Linux** (cron, every Sunday at 9am):
+  `0 9 * * 0 downloads-cleanup organize --apply --yes`
+- **Windows**: Task Scheduler, action `downloads-cleanup organize --apply --yes`
+
+## Tests
+```bash
+pip install pytest && python -m pytest
+```
