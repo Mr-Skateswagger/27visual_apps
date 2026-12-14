@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PG&amp;E peak alerts</title>
+<meta name="claude:search" content="A peak-hour alert tool for PG&amp;E time-of-use electricity plans. It shows a 24-hour dial of peak, part-peak and off-peak hours with a live countdown, sends alerts before and when peak pricing starts and ends, and estimates how much each appliance costs to run now versus off-peak. Similar to a utility rate clock or energy-saving reminder app.">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["notifications"]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@700;800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#120d0b);--ink:light-dark(#141010,#f4eeea);--mute:light-dark(#6b625e,#a99f99);--line:light-dark(#e6e0dc,#2e2522);--peak:#ff4a1c;--part:light-dark(#ffb199,#8a3a24);--off:light-dark(#141010,#f4eeea);--card:light-dark(#f6f3f1,#1d1613)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weight:800;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,6vw,52px)}
+h2{font-size:clamp(28px,4vw,38px);margin-bottom:6px}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--peak);color:#fff}
+.hero.calm{background:var(--ink);color:var(--bg)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,56px);align-items:center}
+@media(max-width:720px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+#dial{width:100%;max-width:460px;display:block;margin:0 auto}
+.now{font-size:17px;opacity:.85;margin:0 0 6px}
+.big{font-size:clamp(56px,11vw,104px);font-variant-numeric:tabular-nums}
+.sub{font-size:18px;margin:8px 0 22px}
+.rate{display:flex;gap:28px;flex-wrap:wrap;margin-bottom:22px}
+.rate b{display:block;font:800 34px/1 "Sofia Sans Condensed",sans-serif}
+.rate span{font-size:14px;opacity:.8}
+button,select,input{font:inherit;font-size:16px}
+button{min-height:44px;padding:0 18px;border-radius:999px;border:2px solid currentColor;background:transparent;color:inherit;cursor:pointer;font-weight:600}
+button.solid{background:currentColor}
+button.solid span{color:var(--peak)}
+.hero.calm button.solid span{color:var(--ink)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--peak);outline-offset:2px}
+.hero button:focus-visible{outline-color:currentColor}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#banner{position:fixed;left:50%;top:14px;transform:translateX(-50%);width:min(560px,calc(100% - 32px));background:var(--ink);color:var(--bg);border-radius:14px;padding:14px 16px;display:none;gap:12px;align-items:center;z-index:9;box-shadow:0 10px 30px #0005}
+#banner.on{display:flex}
+#banner p{margin:0;flex:1}
+#banner button{min-height:36px;padding:0 12px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:clamp(24px,4vw,56px)}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+label{display:block;font-weight:600;margin:16px 0 6px}
+select,input[type=number]{width:100%;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.checks label{display:flex;gap:10px;align-items:center;font-weight:500;margin:10px 0}
+.checks input{width:22px;height:22px;accent-color:var(--peak)}
+.rates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.rates label{margin-top:8px;font-size:14px}
+.note{color:var(--mute);font-size:14px;margin:10px 0 0}
+.tl{display:flex;height:30px;border-radius:8px;overflow:hidden;margin:18px 0 6px;position:relative}
+.tl i{display:block;height:100%}
+.tl .hand{position:absolute;top:-5px;bottom:-5px;width:4px;background:var(--bg);box-shadow:0 0 0 2px var(--ink);border-radius:2px}
+.ticks{display:flex;justify-content:space-between;color:var(--mute);font-size:13px}
+.app{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr) auto;gap:6px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.app strong{display:block}
+.app small{color:var(--mute);font-size:13px}
+.bars div{height:12px;border-radius:6px;margin:3px 0}
+.bars .p{background:var(--peak)}.bars .o{background:var(--off)}
+.save{font:800 26px/1 "Sofia Sans Condensed",sans-serif;color:var(--peak);text-align:end;font-variant-numeric:tabular-nums}
+.save small{display:block;font:500 13px "Instrument Sans",sans-serif;color:var(--mute)}
+.total{display:flex;gap:16px;align-items:baseline;flex-wrap:wrap;border-top:3px solid var(--ink);padding-top:14px;margin-top:4px}
+.total .big{color:var(--peak);font-size:clamp(48px,8vw,80px)}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mute)}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:6px;vertical-align:-1px}
+#log{list-style:none;padding:0;margin:8px 0 0}
+#log li{padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+#log time{color:var(--mute);margin-inline-end:8px;font-variant-numeric:tabular-nums}
+#install{display:none}
+@media(prefers-reduced-motion:no-preference){#hand{transition:transform .6s}}
+</style>
+</head>
+<body>
+<div id="banner" role="alert"><p id="bannerText"></p><button id="bannerX" type="button">Dismiss</button></div>
+
+<section class="hero band" id="hero">
+  <div class="wrap">
+    <div>
+      <p class="now" id="nowLine">Loading…</p>
+      <h1 id="status">Checking your rate</h1>
+      <p class="big" id="countdown">--:--</p>
+      <p class="sub" id="next"></p>
+      <div class="rate">
+        <div><b id="rateNow">–</b><span>per kWh right now</span></div>
+        <div><b id="rateCheap">–</b><span>cheapest today</span></div>
+      </div>
+      <div class="row">
+        <button class="solid" id="enable" type="button"><span>Turn on alerts</span></button>
+        <button id="test" type="button">Send test alert</button>
+        <button id="install" type="button">Install as app</button>
+      </div>
+      <p class="note" id="alertState" style="color:inherit;opacity:.85">Alerts are off. Turn them on to get a chime and a banner while this page is open.</p>
+    </div>
+    <svg id="dial" viewBox="0 0 400 400" role="img" aria-label="24-hour dial of today's rate periods"></svg>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap grid">
+    <div>
+      <h2>Your plan and alerts</h2>
+      <label for="plan">PG&amp;E rate plan</label>
+      <select id="plan"></select>
+      <label for="season">Season</label>
+      <select id="season"><option value="auto">Automatic (summer is June to September)</option><option value="summer">Summer</option><option value="winter">Winter</option></select>
+      <label for="lead">Warn me before peak starts</label>
+      <select id="lead"><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="120">2 hours</option></select>
+      <div class="checks">
+        <label><input type="checkbox" id="aWarn" checked> Heads-up before peak</label>
+        <label><input type="checkbox" id="aStart" checked> When peak starts</label>
+        <label><input type="checkbox" id="aEnd" checked> When peak ends (cheap power is back)</label>
+        <label><input type="checkbox" id="aSound" checked> Play a chime</label>
+      </div>
+      <label>Rates for this season, $ per kWh</label>
+      <div class="rates">
+        <div><label for="rPeak">Peak</label><input type="number" id="rPeak" step="0.01" min="0"></div>
+        <div><label for="rPart">Part-peak</label><input type="number" id="rPart" step="0.01" min="0"></div>
+        <div><label for="rOff">Off-peak</label><input type="number" id="rOff" step="0.01" min="0"></div>
+      </div>
+      <p class="note">Rates are approximate PG&amp;E residential figures. Edit them to match your bill; your edits are kept in this browser. <button id="resetRates" type="button" style="min-height:32px;padding:0 10px;font-size:14px;border-width:1px">Reset</button></p>
+      <h2 style="margin-top:32px;font-size:28px">Recent alerts</h2>
+      <ul id="log"><li>No alerts yet today.</li></ul>
+    </div>
+    <div>
+      <h2 id="potTitle">Power potential</h2>
+      <p class="note" style="margin-top:0" id="potNote"></p>
+      <div class="tl" id="tl"></div>
+      <div class="ticks"><span>12 am</span><span>6 am</span><span>12 pm</span><span>6 pm</span><span>12 am</span></div>
+      <div class="key" style="margin:10px 0 14px"><span><i style="background:var(--peak)"></i>Peak</span><span><i style="background:var(--part)"></i>Part-peak</span><span><i style="background:var(--off)"></i>Off-peak</span></div>
+      <div id="apps"></div>
+      <div class="total"><span class="big" id="monthSave">$0</span><span>a month if each of these runs at its usual rate in off-peak hours instead of peak</span></div>
+      <p class="note">Energy use per run is typical for each appliance; adjust runs per week to match your home.</p>
+    </div>
+  </div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem('pge.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('pge.'+k,JSON.stringify(v))}catch(e){}}};
+
+// Periods: [startHour, endHour, tier] per day; wkday true for Mon-Fri
+const PLANS={
+  'E-TOU-C':{name:'E-TOU-C (peak 4–9 pm every day)',periods:()=>[[0,16,'off'],[16,21,'peak'],[21,24,'off']],
+    rates:{summer:{peak:.62,part:.50,off:.50},winter:{peak:.49,part:.45,off:.45}}},
+  'E-TOU-D':{name:'E-TOU-D (peak 5–8 pm weekdays)',periods:w=>w?[[0,17,'off'],[17,20,'peak'],[20,24,'off']]:[[0,24,'off']],
+    rates:{summer:{peak:.56,part:.42,off:.42},winter:{peak:.47,part:.43,off:.43}}},
+  'EV2-A':{name:'EV2-A (EV plan, peak 4–9 pm)',periods:()=>[[0,15,'off'],[15,16,'part'],[16,21,'peak'],[21,24,'part']],
+    rates:{summer:{peak:.62,part:.51,off:.31},winter:{peak:.49,part:.47,off:.31}}},
+  'E-ELEC':{name:'E-ELEC (electric home, peak 4–9 pm)',periods:()=>[[0,15,'off'],[15,16,'part'],[16,21,'peak'],[21,24,'part']],
+    rates:{summer:{peak:.60,part:.44,off:.38},winter:{peak:.43,part:.40,off:.38}}}
+};
+const APPS=[
+  {id:'ev',name:'EV charge',kwh:30,per:'session',wk:3},
+  {id:'dry',name:'Clothes dryer',kwh:3,per:'load',wk:4},
+  {id:'ac',name:'AC, 3 hours',kwh:9,per:'evening',wk:3},
+  {id:'dish',name:'Dishwasher',kwh:1.5,per:'load',wk:5},
+  {id:'wash',name:'Washer (warm)',kwh:1.2,per:'load',wk:4},
+  {id:'oven',name:'Oven, 1 hour',kwh:2.4,per:'hour',wk:3}
+];
+
+let S=Object.assign({plan:'E-TOU-C',season:'auto',lead:30,aWarn:true,aStart:true,aEnd:true,aSound:true,on:false,custom:{},wk:{}},store.get('s',{}));
+const save=()=>store.set('s',S);
+let desktop=null, audio=null;
+
+const isWk=d=>d.getDay()>0&&d.getDay()<6;
+const seasonOf=d=>S.season!=='auto'?S.season:(d.getMonth()>=5&&d.getMonth()<=8?'summer':'winter');
+const rates=d=>{const s=seasonOf(d);return Object.assign({},PLANS[S.plan].rates[s],(S.custom[S.plan]||{})[s]||{})};
+const periods=d=>PLANS[S.plan].periods(isWk(d));
+const tierAt=d=>{const h=d.getHours()+d.getMinutes()/60;return periods(d).find(p=>h>=p[0]&&h<p[1])[2]};
+const money=(v,dp=2)=>'$'+v.toFixed(dp);
+const hLabel=h=>{h=h%24;const a=h<12?'am':'pm';const x=h%12||12;return x+' '+a};
+const TIERN={peak:'Peak',part:'Part-peak',off:'Off-peak'};
+
+// Upcoming peak boundaries over the next 2 days
+function peakEvents(from){
+  const out=[];
+  for(let k=0;k<3;k++){
+    const d=new Date(from.getFullYear(),from.getMonth(),from.getDate()+k);
+    for(const [a,b,t] of periods(d)) if(t==='peak'){
+      out.push({type:'start',at:new Date(d.getFullYear(),d.getMonth(),d.getDate(),a)});
+      out.push({type:'end',at:new Date(d.getFullYear(),d.getMonth(),d.getDate(),b)});
+    }
+  }
+  return out;
+}
+function nextChange(now){
+  const ps=[];
+  for(let k=0;k<3;k++){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+k);for(const p of periods(d))ps.push({at:new Date(d.getFullYear(),d.getMonth(),d.getDate(),p[0]),t:p[2]})}
+  const cur=tierAt(now);
+  return ps.find(p=>p.at>now&&p.t!==cur);
+}
+const fmtDur=ms=>{const m=Math.max(0,Math.round(ms/60000));const h=Math.floor(m/60);return h?`${h}h ${String(m%60).padStart(2,'0')}m`:`${m} min`};
+
+function drawDial(now){
+  const svg=$('dial'),cx=200,cy=200,r=150,w=46;
+  const pt=(h,rr)=>{const a=(h/24)*Math.PI*2-Math.PI/2;return[cx+rr*Math.cos(a),cy+rr*Math.sin(a)]};
+  const arc=(a,b,col)=>{const [x1,y1]=pt(a,r),[x2,y2]=pt(b-0.001,r);return `<path d="M${x1} ${y1}A${r} ${r} 0 ${b-a>12?1:0} 1 ${x2} ${y2}" stroke="${col}" stroke-width="${w}" fill="none"/>`};
+  const calm=$('hero').classList.contains('calm');
+  const col={peak:calm?'#ff4a1c':'#fff',part:calm?'#ff9a7a':'#ffc2ad',off:calm?'currentColor':'#7a1a05'};
+  let s=`<circle cx="${cx}" cy="${cy}" r="${r+w/2+10}" fill="none" stroke="currentColor" stroke-opacity=".15"/>`;
+  for(const [a,b,t] of periods(now)) s+=arc(a,b,col[t]).replace('stroke="currentColor"','stroke="currentColor" stroke-opacity=".35"');
+  for(let h=0;h<24;h++){const [x1,y1]=pt(h,r-w/2-6),[x2,y2]=pt(h,r-w/2-(h%6?10:16));s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="currentColor" stroke-opacity=".6" stroke-width="${h%6?1:2}"/>`}
+  [[0,'12a'],[6,'6a'],[12,'12p'],[18,'6p']].forEach(([h,l])=>{const [x,y]=pt(h,r-w/2-34);s+=`<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle" fill="currentColor" font-size="16" font-weight="600">${l}</text>`});
+  const h=now.getHours()+now.getMinutes()/60;
+  const [hx,hy]=pt(h,r+w/2+4);
+  s+=`<g id="handG"><line x1="${cx}" y1="${cy}" x2="${hx}" y2="${hy}" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="12" fill="currentColor"/><circle cx="${hx}" cy="${hy}" r="9" fill="currentColor"/></g>`;
+  const pk=periods(now).filter(p=>p[2]==='peak').map(([a,b])=>`${hLabel(a)}–${hLabel(b)}`).join(', ');
+  s+=`<text x="${cx}" y="${cy+44}" text-anchor="middle" fill="currentColor" font-size="16" font-weight="700">${TIERN[tierAt(now)]} now</text><text x="${cx}" y="${cy+66}" text-anchor="middle" fill="currentColor" font-size="14" opacity=".8">${pk?'Peak '+pk:'No peak today'}</text>`;
+  svg.innerHTML=s;
+}
+
+function drawTimeline(now){
+  const tl=$('tl');const col={peak:'var(--peak)',part:'var(--part)',off:'var(--off)'};
+  const h=now.getHours()+now.getMinutes()/60;
+  tl.innerHTML=periods(now).map(([a,b,t])=>`<i style="width:${(b-a)/24*100}%;background:${col[t]}" title="${TIERN[t]} ${hLabel(a)}–${hLabel(b)}"></i>`).join('')+`<span class="hand" style="left:calc(${h/24*100}% - 1px)"></span>`;
+}
+
+function drawApps(now){
+  const r=rates(now);
+  const max=Math.max(...APPS.map(a=>a.kwh*r.peak));
+  let month=0;
+  $('apps').innerHTML=APPS.map(a=>{
+    const wk=S.wk[a.id]??a.wk;const p=a.kwh*r.peak,o=a.kwh*r.off;const sv=p-o;month+=sv*wk*52/12;
+    return `<div class="app"><div><strong>${a.name}</strong><small>${a.kwh} kWh a ${a.per}</small>
+      <div class="row" style="gap:6px;margin-top:4px"><label for="wk-${a.id}" style="margin:0;font-weight:500;font-size:13px;color:var(--mute)">Runs a week</label><input id="wk-${a.id}" data-a="${a.id}" type="number" min="0" max="21" value="${wk}" style="width:64px;min-height:36px"></div></div>
+      <div class="bars"><div class="p" style="width:${p/max*100}%"></div><small>Peak ${money(p)}</small><div class="o" style="width:${o/max*100}%"></div><small>Off-peak ${money(o)}</small></div>
+      <div class="save">${money(sv)}<small>saved a run</small></div></div>`}).join('');
+  $('monthSave').textContent=money(month,0);
+  $('potNote').textContent=`On ${PLANS[S.plan].name.split(' (')[0]}, ${seasonOf(now)} rates: peak ${money(r.peak)} vs off-peak ${money(r.off)} per kWh. Running the same load off-peak saves ${Math.round((1-r.off/r.peak)*100)}% of its cost.`;
+  document.querySelectorAll('#apps input').forEach(i=>i.onchange=()=>{S.wk[i.dataset.a]=Math.max(0,+i.value||0);save();drawApps(new Date())});
+}
+
+function render(){
+  const now=new Date(),t=tierAt(now),r=rates(now),nc=nextChange(now);
+  $('hero').classList.toggle('calm',t!=='peak');
+  $('nowLine').textContent=now.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})+' · '+now.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+  if(t==='peak'){$('status').textContent='Peak pricing now. Hold heavy loads.';$('next').textContent=nc?`Cheaper power at ${nc.at.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})} (${TIERN[nc.t].toLowerCase()})`:''}
+  else{
+    const ns=peakEvents(now).find(e=>e.type==='start'&&e.at>now);
+    $('status').textContent=t==='part'?'Part-peak now. Peak is coming.':'Off-peak now. Good time to run things.';
+    $('next').textContent=ns?`Peak starts ${ns.at.toDateString()===now.toDateString()?'today':ns.at.toLocaleDateString(undefined,{weekday:'long'})} at ${hLabel(ns.at.getHours())}`:'No peak hours coming up';
+  }
+  const target=t==='peak'?(nc&&nc.at):(peakEvents(now).find(e=>e.type==='start'&&e.at>now)||{}).at;
+  $('countdown').textContent=target?fmtDur(target-now):'—';
+  $('countdown').setAttribute('aria-label',(t==='peak'?'Time until peak ends: ':'Time until peak: ')+$('countdown').textContent);
+  $('rateNow').textContent=money(r[t]);
+  $('rateCheap').textContent=money(Math.min(...periods(now).map(p=>r[p[2]])));
+  drawDial(now);drawTimeline(now);
+}
+
+// Alerts
+function chime(){
+  if(!S.aSound||!audio)return;
+  try{const t=audio.currentTime;[880,660].forEach((f,i)=>{const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=f;o.connect(g);g.connect(audio.destination);g.gain.setValueAtTime(.0001,t+i*.25);g.gain.exponentialRampToValueAtTime(.25,t+i*.25+.02);g.gain.exponentialRampToValueAtTime(.0001,t+i*.25+.4);o.start(t+i*.25);o.stop(t+i*.25+.45)})}catch(e){}
+}
+function notify(msg){
+  $('bannerText').textContent=msg;$('banner').classList.add('on');chime();
+  if(desktop?.notification)desktop.notification.show({body:msg}).catch(()=>{});
+  const log=store.get('log',[]);log.unshift({t:Date.now(),m:msg});store.set('log',log.slice(0,8));drawLog();
+}
+function drawLog(){
+  const log=store.get('log',[]);const ul=$('log');ul.textContent='';
+  if(!log.length){const li=document.createElement('li');li.textContent='No alerts yet.';ul.append(li);return}
+  for(const e of log){const li=document.createElement('li'),tm=document.createElement('time');tm.textContent=new Date(e.t).toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'});li.append(tm,document.createTextNode(e.m));ul.append(li)}
+}
+function check(){
+  if(!S.on)return;
+  const now=new Date(),fired=store.get('fired',{}),r=rates(now);
+  const msgs=[];
+  for(const e of peakEvents(new Date(now-3600e3))){
+    const key=e.type+e.at.getTime();
+    if(e.type==='start'){
+      const w=new Date(e.at-S.lead*60000);
+      if(S.aWarn&&now>=w&&now<e.at&&!fired['w'+key]){fired['w'+key]=1;msgs.push(`Peak pricing starts at ${hLabel(e.at.getHours())} (${fmtDur(e.at-now)}). Start the dryer, dishwasher or EV now at ${money(r[tierAt(now)])}/kWh.`)}
+      if(S.aStart&&now>=e.at&&now-e.at<15*60000&&!fired['s'+key]){fired['s'+key]=1;msgs.push(`Peak pricing is on: ${money(r.peak)}/kWh until ${hLabel(peakEvents(e.at).find(x=>x.type==='end'&&x.at>e.at).at.getHours())}. Hold off on heavy loads.`)}
+    }else if(S.aEnd&&now>=e.at&&now-e.at<15*60000&&!fired['e'+key]){fired['e'+key]=1;msgs.push(`Peak is over. Power is back down to ${money(r[tierAt(now)])}/kWh.`)}
+  }
+  for(const k in fired) if(+k.slice(k.search(/\d/))<Date.now()-2*864e5)delete fired[k];
+  store.set('fired',fired);
+  msgs.forEach(notify);
+}
+
+function alertUI(){
+  $('enable').firstElementChild.textContent=S.on?'Turn off alerts':'Turn on alerts';
+  $('alertState').textContent=S.on
+    ?(desktop?.notification?'Alerts are on, with desktop notifications from this app.':'Alerts are on while this page is open: banner'+(S.aSound?' and chime':'')+'. Install it as an app to get notifications when it is in the background.')
+    :'Alerts are off. Turn them on to get a chime and a banner while this page is open.';
+}
+
+// Controls
+$('plan').innerHTML=Object.entries(PLANS).map(([k,p])=>`<option value="${k}">${p.name}</option>`).join('');
+function fillRates(){const r=rates(new Date());$('rPeak').value=r.peak;$('rPart').value=r.part;$('rOff').value=r.off;$('rPart').disabled=S.plan==='E-TOU-C'||S.plan==='E-TOU-D'}
+function syncForm(){$('plan').value=S.plan;$('season').value=S.season;$('lead').value=S.lead;['aWarn','aStart','aEnd','aSound'].forEach(k=>$(k).checked=S[k]);fillRates()}
+function all(){render();drawApps(new Date());alertUI()}
+$('plan').onchange=e=>{S.plan=e.target.value;save();fillRates();all()};
+$('season').onchange=e=>{S.season=e.target.value;save();fillRates();all()};
+$('lead').onchange=e=>{S.lead=+e.target.value;save()};
+['aWarn','aStart','aEnd','aSound'].forEach(k=>$(k).onchange=e=>{S[k]=e.target.checked;save();alertUI()});
+['rPeak','rPart','rOff'].forEach(id=>$(id).onchange=()=>{const s=seasonOf(new Date());S.custom[S.plan]=S.custom[S.plan]||{};S.custom[S.plan][s]={peak:+$('rPeak').value,part:+$('rPart').value,off:+$('rOff').value};save();all()});
+$('resetRates').onclick=()=>{delete S.custom[S.plan];save();fillRates();all()};
+$('enable').onclick=async()=>{
+  S.on=!S.on;save();
+  if(S.on){try{audio=audio||new AudioContext();await audio.resume()}catch(e){}
+    if(desktop?.notification){try{await desktop.permissions.request(['notifications'])}catch(e){}}
+    check()}
+  alertUI();
+};
+$('test').onclick=async()=>{try{audio=audio||new AudioContext();await audio.resume()}catch(e){}const n=new Date(),r=rates(n);notify(`Test alert: you're on ${TIERN[tierAt(n)].toLowerCase()} at ${money(r[tierAt(n)])}/kWh.`)};
+$('bannerX').onclick=()=>$('banner').classList.remove('on');
+document.addEventListener('pointerdown',()=>{if(S.on&&!audio){try{audio=new AudioContext()}catch(e){}}},{once:true});
+
+syncForm();all();drawLog();check();
+const tick=setInterval(()=>{render();check()},20000);
+
+// Desktop app: notifications + install
+function drawIcon(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#ff4a1c';x.fillRect(0,0,256,256);x.strokeStyle='#fff';x.lineWidth=30;x.beginPath();x.arc(128,128,80,-Math.PI/2+Math.PI*4/3,-Math.PI/2+Math.PI*7/4);x.stroke();x.lineWidth=12;x.globalAlpha=.5;x.beginPath();x.arc(128,128,80,-Math.PI/2+Math.PI*7/4,-Math.PI/2+Math.PI*4/3+Math.PI*2);x.stroke();x.globalAlpha=1;x.fillStyle='#fff';x.beginPath();x.arc(128,128,14,0,7);x.fill();x.lineWidth=10;x.beginPath();x.moveTo(128,128);x.lineTo(128+70*Math.cos(Math.PI*0.1),128+70*Math.sin(Math.PI*0.1));x.stroke();return c.toDataURL('image/png')}
+(async()=>{
+  try{desktop=await window.claude?.use?.('desktop')}catch(e){desktop=null}
+  if(desktop?.notification){desktop.app?.dock?.setIcon(drawIcon()).catch(()=>{});alertUI();return}
+  const st=await desktop?.install?.state?.().catch(()=>'unavailable');
+  const b=$('install');
+  if(st==='available'||(st==='installed'&&desktop.install.open)){
+    b.style.display='';b.textContent=st==='installed'?'Open app':'Install as app';
+    b.onclick=()=>desktop.install[st==='installed'?'open':'request']().catch(()=>{});
+  }
+})();
+}
+</script>
+</body>
+</html>
