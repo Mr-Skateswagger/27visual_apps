@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Client onboarding</title>
+<meta name="claude:search" content="An onboarding app for a web designer. Start a new website customer, ask them three questions at a time, and watch a sketch of their website fill in as answers arrive. Unknown answers become a message to send the customer, and the finished brief copies out as a website plan. Bold blue and white with coral highlights. Also called client intake, website brief or discovery questionnaire.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a1a2b);--ink:light-dark(#0b2239,#eaf3fb);--mute:light-dark(#4b6277,#9db4c8);--line:light-dark(#c6d6e4,#2a445c);--blue:light-dark(#0f5fa8,#0d4b85);--link:light-dark(#0f5fa8,#7cc0f7);--on:#fff;--soft:light-dark(#e6f1fb,#122b43);--coral:light-dark(#ffd9cf,#5a2519);--coralink:light-dark(#8c2a10,#ffc2b1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05}h2{font-size:24px}h3{font-size:18px}
+p{margin:0;max-width:66ch}
+[hidden]{display:none!important}
+.in{max-width:1180px;margin:0 auto;padding:0 max(4vw,16px)}
+.top{background:var(--blue);color:var(--on);padding:clamp(24px,4vw,44px) 0}
+.top .in{display:grid;gap:22px}
+.main{padding:clamp(24px,4vw,44px) 0 72px}
+label,legend{font-weight:700;display:block}
+.hint{color:var(--mute);font-size:14px;font-weight:500;margin:2px 0 8px}
+input,textarea,select{width:100%;font:500 16px/1.45 "Plus Jakarta Sans",system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:11px 13px;min-height:48px}
+textarea{resize:vertical;min-height:92px}
+button,.btn{font:700 16px "Plus Jakarta Sans",system-ui,sans-serif;min-height:48px;padding:0 20px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+button.pri{background:var(--blue);border-color:var(--blue);color:var(--on)}
+.top button.pri{background:#fff;border-color:#fff;color:#0f5fa8}
+button.txt{border-color:transparent;background:none;color:var(--link);padding:0 8px}
+.top button.txt{color:#fff}
+:focus-visible{outline:3px solid light-dark(#ff7a59,#ffb39e);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.sp{justify-content:space-between}
+.new{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) auto;gap:12px;align-items:end}
+.new label{color:#fff;font-size:15px}.new input,.new select{border-color:transparent;margin-top:5px}
+.list{display:grid;gap:12px;margin-top:18px}
+.cli{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1.6fr) auto;gap:18px;align-items:center;border-top:1.5px solid var(--line);padding:16px 0}
+.cli p{color:var(--mute);font-size:15px}
+.bar{height:10px;border-radius:9px;background:var(--soft);overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:light-dark(#0f5fa8,#4ba3ec)}
+.tag{display:inline-block;font-size:14px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--soft)}
+.tag.ask{background:var(--coral);color:var(--coralink)}
+.steps{display:flex;gap:6px;overflow-x:auto;padding:3px 3px 8px}
+.steps button{flex:none;min-height:44px;padding:0 14px;font-size:14px;background:none;border-color:rgba(255,255,255,.45);color:#fff}
+.steps button[aria-current=step]{background:#fff;color:#0f5fa8;border-color:#fff}
+.steps b{margin-inline-start:7px;font-weight:800}
+.work{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(24px,4vw,56px);align-items:start}
+.q{border:0;padding:0;margin:0 0 26px}
+.unk{display:flex;align-items:center;gap:10px;font-weight:500;font-size:15px;min-height:44px;cursor:pointer;color:var(--mute);width:fit-content}
+.unk input{width:22px;height:22px;min-height:0;accent-color:#d9532f;margin:0}
+.q.asked textarea,.q.asked input:not([type=checkbox]),.q.asked select{background:var(--coral);border-color:transparent}
+.sheet{position:sticky;top:18px}
+.site{border:2px solid var(--ink);border-radius:14px;overflow:hidden;margin-top:12px;background:var(--bg)}
+.chrome{display:flex;gap:6px;align-items:center;padding:9px 12px;border-bottom:2px solid var(--ink);font-size:13px}.chrome i{width:9px;height:9px;border-radius:9px;border:2px solid var(--ink)}
+.chrome span{margin-inline-start:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.blk{margin:10px;padding:10px 12px;border-radius:8px;border:2px dashed var(--line);color:var(--mute);font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.blk b{display:block;font-size:13px}.blk span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.blk.on{border:2px solid transparent;background:var(--soft);color:var(--ink)}
+.blk.hero{min-height:112px;display:flex;flex-direction:column;justify-content:center}.blk.hero.on{background:var(--blue);color:#fff}.blk.hero.on span{font-size:19px;font-weight:800;line-height:1.2}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.pair .blk+.blk{margin-inline-start:0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--soft);border-radius:10px;padding:16px;font:14px/1.55 ui-monospace,Menlo,monospace;max-height:520px;overflow:auto;margin:12px 0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start}
+.note{font-size:14px;color:var(--mute)}
+.top .note{color:#fff}
+.msg{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:10px;padding:6px 8px 6px 18px;display:flex;gap:10px;align-items:center;z-index:5;width:max-content;max-width:calc(100% - 32px);min-height:48px}
+.msg button{background:none;border-color:currentColor;color:inherit;min-height:44px;padding:0 14px}
+.empty{padding:28px 0;display:grid;gap:8px}
+@media(max-width:860px){.work,.two{grid-template-columns:minmax(0,1fr)}.sheet{position:static}.new{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.new>:first-child{grid-column:1/-1}.cli{grid-template-columns:minmax(0,1fr);gap:8px}}
+@media(max-width:480px){.new{grid-template-columns:minmax(0,1fr)}.foot button{flex:1 1 40%}}
+</style>
+</head>
+<body>
+<header class="top"><div class="in" id="top"></div></header>
+<main class="main"><div class="in" id="main"></div></main>
+<div class="msg" id="msg" role="status" hidden></div>
+<script>
+{
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TYPES={new:'Brand new site',move:'Move or rebuild a site they have'};
+const STAGES=['Brief','Design and pages','Privacy','Checks','Waiting for approval','Live'];
+// [id, question, hint, kind or options, how to ask the customer, only for this type]
+const STEPS=[
+['Business',[
+ ['what','What does the business do?','One plain sentence, the way they would say it to a neighbor.','area','In one sentence, what does your business do?'],
+ ['area','Where do they serve customers?','Cities or areas, or online only.','text','Which cities or areas do you serve?'],
+ ['services','What do they sell, and what does it cost?','List services or products. Add prices only if they want them on the site.','area','What services or products should be on the site, and which prices can we show?']]],
+['Visitors',[
+ ['who','Who is the best customer?','Who they want more of.','text','Who is your ideal customer?'],
+ ['action','What is the one thing a visitor should do?','Every page will point to this.',['Call','Ask for a quote','Book a time','Buy online','Sign up','Visit in person','Donate','Something else'],'What is the main thing you want visitors to do: call, book, ask for a quote, buy, or something else?'],
+ ['why','Why do customers pick them over others?','Use their own words.','area','Why do customers choose you over someone else?']]],
+['Contact',[
+ ['phone','What phone and email can go on the site?','These will be public.','text','What phone number and email should the public see?'],
+ ['hours','Hours and address?','Say if the address should stay private.','area','What are your hours and address, and should the address be public?'],
+ ['approver','Who approves the site, and how do we reach them?','One person with the final say. This stays off the site.','text','Who has the final say on the website, and what is the best way to reach them?']]],
+['Domain',[
+ ['domain','What is the web address, and where was it bought?','For example GoDaddy or Namecheap. Never write down a password here.','text','What is your web address, and where did you buy it (GoDaddy, Namecheap, somewhere else)?'],
+ ['current','What website do they have now?','The link and what it is built on, or "none".','text','Do you have a website now? If so, what is the link and what is it built on?'],
+ ['mail','Do they use email at that address?','This decides what must not be touched when the site goes live.','text','Do you use email at your web address, and is it with Google, Microsoft or someone else?']]],
+['Proof',[
+ ['facts','What facts can we state, and what backs each one up?','Years in business, licenses, awards. Write where each can be checked.','area','Do you have any licenses, awards or years in business we can mention? Please send something that shows each one.'],
+ ['reviews','Which real reviews can we use?','Paste the words, who said them, where, and whether they said yes.','area','Do you have customer reviews we can quote? Please send the exact words, the person\'s name, and whether they said it is OK.'],
+ ['avoid','Anything we must not say, or that is out of date?','Old prices, closed locations, people who left.','area','Is there anything we should leave off the site or that is out of date?']]],
+['Look',[
+ ['feel','How should the site feel?','Three words, and what makes this business different to look at.','text','What three words describe how you want your site to feel?'],
+ ['likes','Which sites do they like or dislike, and why?','Links from any industry.','area','Can you share two websites you like and one you do not, and say why?'],
+ ['brand','Logo, colors and fonts?','A link to the files, or "none yet".','text','Can you send your logo and any brand colors or fonts?']]],
+['Photos',[
+ ['photos','Where are the real photos and videos?','Dropbox or Google Drive link.','text','Can you put your best photos and videos in a shared folder and send the link?'],
+ ['rights','Who took them, and may we use them?','Ask about people in the photos too, children most of all.','area','Who took these photos, do we have permission to use them, and are the people in them OK with it?'],
+ ['social','Social media links?','Only accounts they still use.','text','What are the links to your social media pages?']]],
+['Pages',[
+ ['pages','Which pages do they need?','Fewer is better. Home, services, about and contact is a good start.','area','Which pages do you want on your site?'],
+ ['dated','Is there anything with dates?','Events, trips, specials. These can move to "past" on their own.','area','Do you have events, specials or anything with dates coming up?'],
+ ['tools','Which tools must keep working?','Booking, payments, online store, Google Analytics.','text','Which tools do you use for booking, payments or tracking visitors?']]],
+['Forms',[
+ ['fields','What must the form ask for?','Only what they need to reply. Every extra field is more to protect.','area','When someone contacts you online, what do you need to know to reply?'],
+ ['inbox','Which email gets the messages?','','text','Which email address should website messages go to?'],
+ ['access','Who else will see those messages?','Staff, partners, insurance companies, a mailing list tool.','text','Who besides you will see messages from the website? Any partners or other companies?']]],
+['Privacy',[
+ ['sensitive','Will they collect anything sensitive?','Health, insurance, money, ID numbers or anything about children.','area','Will your site collect anything sensitive, like health, insurance or ID details, or anything about children?'],
+ ['marketing','Will they send marketing emails or texts?','Which tool, and how people say yes.','text','Do you plan to send marketing emails or texts? Which tool do you use?'],
+ ['keep','How long do they keep customer messages?','The privacy policy has to match what they really do.','text','How long do you keep customer messages, and who deletes them?']]],
+['Agreement',[
+ ['plan','What did you agree on?','Price, care plan, extras.','area','Can you confirm the package and price we agreed on?'],
+ ['due','When do they need it?','Note any fixed date and why.','text','Is there a date you need the site by, and why that date?'],
+ ['notes','Anything else?','','area','Is there anything else we should know?']]]
+];
+const ALL=STEPS.flatMap(s=>s[1]),done=c=>ALL.filter(q=>(c.a?.[q[0]]||'').trim()).length,asks=c=>ALL.filter(q=>c.ask?.[q[0]]&&!(c.a?.[q[0]]||'').trim());
+const KEY='onboarding.v1';let C={},view='home',id='',step=0,col=null,state='wait',undo=null,loaded=false;
+const dirty={},busy={},timer={},sent={};
+const local=()=>{try{localStorage.setItem(KEY,JSON.stringify({C,dirty}))}catch{}};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const FIELDS=['name','contact','type','stage','a','ask','created','updated'];
+const clean=c=>Object.fromEntries(FIELDS.filter(k=>c[k]!==undefined).map(k=>[k,c[k]]));
+async function push(i){
+  if(!col||busy[i])return;busy[i]=1;const v=dirty[i];
+  try{if(C[i])await col.doc(i).set(clean(C[i]));else await col.doc(i).delete();sent[i]=Date.now();if(dirty[i]===v){delete dirty[i];local()}status('ok')}
+  catch(e){status('err')}
+  busy[i]=0;if(dirty[i]&&dirty[i]!==v)push(i);
+}
+function save(i,slow){if(C[i])C[i].updated=Date.now();dirty[i]=(dirty[i]||0)+1;local();status(col?'saving':state);clearTimeout(timer[i]);timer[i]=setTimeout(()=>push(i),slow?600:0)}
+const SAY={ok:'Saved to your account.',saving:'Saving…',wait:'Connecting…',err:'Could not save to your account yet. Your work is kept in this browser and will be sent with your next change.',off:'Not connected to your account, so this is kept in this browser only.'};
+function status(s){state=s;document.querySelectorAll('.save').forEach(e=>e.textContent=SAY[s])}
+function say(t,btn,fn){const m=$('msg');m.textContent=t;if(btn){const b=document.createElement('button');b.textContent=btn;b.onclick=()=>{m.hidden=true;fn()};m.append(b)}m.hidden=false;clearTimeout(say.t);say.t=setTimeout(()=>m.hidden=true,btn?9000:3500)}
+function copy(t,what){navigator.clipboard.writeText(t).then(()=>say(what+' copied.'),()=>say('Your browser blocked copying. Select the text and copy it by hand.'))}
+
+function siteHtml(c){
+  const a=c.a||{},b=(k,l,v,x='')=>`<div class="blk ${x} ${v?'on':''}"><b>${l}</b><span>${v?esc(v):'Still to fill in'}</span></div>`;
+  return `<div class="site" aria-label="Sketch of the website so far"><div class="chrome"><i></i><i></i><i></i><span>${esc(a.domain||'web address to come')}</span></div>
+  <div class="blk on" style="background:none"><b style="font-size:17px">${esc(c.name)}</b></div>
+  ${b('what','Headline',a.what,'hero')}
+  <div class="pair">${b('action','Main button',a.action)}${b('area','Serves',a.area)}</div>
+  ${b('services','Services',a.services)}
+  <div class="pair">${b('photos','Photos',a.photos)}${b('reviews','Reviews',a.reviews)}</div>
+  ${b('fields','Contact form asks for',a.fields)}
+  ${b('phone','Footer',[a.phone,a.hours].filter(Boolean).join(' · '))}</div>`;
+}
+const quote=s=>s.trim().split('\n').map(l=>l.trim()).filter(Boolean);
+function planText(c){
+  const a=c.a||{},v=k=>(a[k]||'').trim(),line=(l,k)=>`- ${l}: ${v(k)?quote(v(k)).join(' / '):c.ask?.[k]?'ASK THE CLIENT':'not answered'}`;
+  const src=`Source: told to the owner by ${c.contact||'the client'}, ${today()}`;
+  const block=(t,k)=>`### ${t}\n${v(k)?quote(v(k)).map(x=>'- '+x).join('\n')+'\n'+src:'- '+(c.ask?.[k]?'ASK THE CLIENT':'not answered')}`;
+  const open=ALL.filter(q=>!v(q[0]));
+  return `# Website plan: ${c.name}
+
+- Type: ${TYPES[c.type]}
+- Stage: 1 Brief
+- Contact: ${c.contact||'not answered'}
+- Onboarding record: ${id}
+- Updated: ${today()}
+
+## Brief
+${line('What they do','what')}
+${line('Area','area')}
+${line('Best customer','who')}
+${line('One action for visitors','action')}
+${line('Why customers choose them','why')}
+${line('Public phone and email','phone')}
+${line('Hours and address','hours')}
+${line('Who approves','approver')}
+${line('Agreed','plan')}
+${line('Needed by','due')}
+${line('Notes','notes')}
+
+${block('Services and prices','services')}
+
+## Facts and sources
+Only facts listed here with a source may appear on the site. "The client said so" is enough for a phone number, not for a license, award, ranking or statistic.
+${block('Facts to verify','facts')}
+${block('Reviews, with permission','reviews')}
+${block('Do not say','avoid')}
+
+## Assets
+${line('Photos and videos','photos')}
+${line('Who owns them, permission','rights')}
+${line('Logo, colors, fonts','brand')}
+${line('Social links','social')}
+
+## Domain and email
+${line('Domain and registrar','domain')}
+${line('Current website','current')}
+${line('Email on the domain','mail')}
+
+## Design
+${line('Feel','feel')}
+${line('Likes and dislikes','likes')}
+- Direction chosen: 
+
+## Pages
+${line('Pages wanted','pages')}
+${line('Dated items','dated')}
+${line('Tools to keep','tools')}
+
+## Forms and data
+${line('Fields needed','fields')}
+${line('Messages go to','inbox')}
+${line('Who else sees them','access')}
+${line('Sensitive data','sensitive')}
+${line('Marketing emails or texts','marketing')}
+${line('How long it is kept','keep')}
+
+## Checks
+- Latest report: docs/check-report.md
+- Test entry sent through each form: 
+- Looked at on a real phone: 
+- Speed score on mobile: 
+
+## Approval
+- Preview link: 
+- Approved commit: 
+- Owner approved: 
+- Client approved: 
+- Approval date: 
+- What they said: 
+
+## Launch
+- Host: Netlify
+- Went live: 
+- 7-day check: 
+
+## Open questions
+${open.length?open.map(q=>'- [ ] '+q[4]).join('\n'):'None.'}
+`}
+const handoff=c=>`${c.type==='move'?'Use the website-care-client-move skill to move this client.':'Use the website-studio skill to build this client\'s website.'} The brief is below. Save it as website-plan.md in the client's repo, then ask me only what is still open, three questions at a time.
+
+${planText(c)}`;
+const askText=c=>{const q=asks(c);return `Hi${c.contact?' '+c.contact.split(/[ ,]/)[0]:''}! I am getting started on the ${c.name} website and need a few things from you:\n\n${q.map((x,i)=>`${i+1}. ${x[4]}`).join('\n')}\n\nShort answers are fine. Please do not send any passwords. Thank you!`};
+
+function home(){
+  const L=Object.entries(C).sort((x,y)=>(y[1].updated||0)-(x[1].updated||0));
+  $('top').innerHTML=`<h1>Start a new customer</h1>
+  <form class="new" id="new"><div><label for="n-name">Business name</label><input id="n-name" required autocomplete="off"></div><div><label for="n-contact">Contact person</label><input id="n-contact" autocomplete="off"></div><div><label for="n-type">What they need</label><select id="n-type">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></div><button class="pri">Start questions</button></form>`;
+  $('main').innerHTML=`<div class="row sp"><h2>Your customers</h2><p class="note save">${SAY[state]}</p></div><div class="list">${L.length?L.map(([i,c])=>{const n=done(c),k=asks(c).length;return `<div class="cli"><div><h3>${esc(c.name)}</h3><p>${esc([c.contact,TYPES[c.type]].filter(Boolean).join(' · '))}</p></div><div><div class="row sp"><span class="tag">${esc(STAGES[c.stage||0])}</span>${k?`<span class="tag ask">${k} to ask</span>`:''}</div><div class="bar"><i style="width:${n/ALL.length*100}%"></i></div><p>${n} of ${ALL.length} answered</p></div><div class="row"><button class="pri" data-open="${esc(i)}">${n?'Continue':'Start'}</button><button data-brief="${esc(i)}">Brief</button></div></div>`}).join(''):`<div class="empty"><h3>${loaded||state==='off'?'No customers yet':'Looking for your customers…'}</h3><p>Add one above, then go through the questions together on a call or in person. There are ${STEPS.length} short steps with three questions each, and you can stop anywhere.</p></div>`}</div>`;
+}
+function ask(){
+  const c=C[id],[t,qs]=STEPS[step];
+  $('top').innerHTML=`<div class="row sp"><button class="txt" data-home>All customers</button><p class="note save">${SAY[state]}</p></div><h1>${esc(c.name)}</h1><nav class="steps" aria-label="Steps">${STEPS.map((s,i)=>`<button data-step="${i}" ${i===step?'aria-current="step"':''}>${s[0]}<b id="s${i}"></b></button>`).join('')}</nav>`;
+  $('main').innerHTML=`<div class="work"><div><h2 id="stept" tabindex="-1" style="margin-bottom:22px;outline:0">${t}</h2>${qs.map(([k,q,h,kind])=>{const v=c.a?.[k]||'';return `<div class="q ${c.ask?.[k]&&!v?'asked':''}" id="q-${k}"><label for="a-${k}">${esc(q)}</label><p class="hint" id="h-${k}">${esc(h)}</p>${Array.isArray(kind)?`<select id="a-${k}" data-a="${k}" aria-describedby="h-${k}"><option value="">Choose one</option>${kind.map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}</select>`:kind==='area'?`<textarea id="a-${k}" data-a="${k}" aria-describedby="h-${k}">${esc(v)}</textarea>`:`<input id="a-${k}" data-a="${k}" value="${esc(v)}" autocomplete="off" aria-describedby="h-${k}">`}<label class="unk"><input type="checkbox" id="u-${k}" data-u="${k}" ${c.ask?.[k]?'checked':''}>They need to get back to me</label></div>`}).join('')}
+  <div class="row foot">${step?'<button data-step="'+(step-1)+'">Back</button>':''}${step<STEPS.length-1?`<button class="pri" data-step="${step+1}">Next: ${STEPS[step+1][0]}</button>`:'<button class="pri" data-brief="'+esc(id)+'">See the brief</button>'}${step<STEPS.length-1?`<button class="txt" data-brief="${esc(id)}">See the brief</button>`:''}</div></div>
+  <aside class="sheet"><h2>Their site so far</h2><div id="site"></div></aside></div>`;
+  marks();
+}
+function marks(){const c=C[id];STEPS.forEach((s,i)=>{const e=$('s'+i);if(e)e.textContent=s[1].filter(q=>(c.a?.[q[0]]||'').trim()).length+'/3'});const e=$('site');if(e)e.innerHTML=siteHtml(c)}
+function brief(){
+  const c=C[id],k=asks(c),n=done(c);
+  $('top').innerHTML=`<div class="row sp"><button class="txt" data-home>All customers</button><p class="note save">${SAY[state]}</p></div><h1>${esc(c.name)}: ${n===ALL.length?'the brief is complete':`${n} of ${ALL.length} answered`}</h1><div class="row"><button class="pri" data-copy="hand">Copy brief for Claude</button><button class="txt" data-open="${esc(id)}">Back to the questions</button></div><p>Open a new Claude Code chat, paste it, and the build starts from this brief.</p>`;
+  $('main').innerHTML=`<div class="two"><div><h2>Ask the customer</h2>${k.length?`<pre id="askt"></pre><button data-copy="ask">Copy message</button>`:`<p style="margin-top:10px">Nothing is marked "They need to get back to me". Tick that under a question and it will be added to a message here.</p>`}
+  <h2 style="margin-top:36px">Details</h2><div style="display:grid;gap:14px;margin-top:14px"><div><label for="e-name">Business name</label><input id="e-name" data-e="name" value="${esc(c.name)}"></div><div><label for="e-contact">Contact person</label><input id="e-contact" data-e="contact" value="${esc(c.contact)}"></div><div><label for="e-type">What they need</label><select id="e-type" data-e="type">${Object.entries(TYPES).map(([x,v])=>`<option value="${x}" ${x===c.type?'selected':''}>${v}</option>`).join('')}</select></div><div><label for="e-stage">Stage</label><select id="e-stage" data-e="stage">${STAGES.map((s,i)=>`<option value="${i}" ${i===(c.stage||0)?'selected':''}>${s}</option>`).join('')}</select></div></div><button class="txt" style="margin-top:14px;color:var(--coralink)" data-del>Delete this customer</button></div>
+  <div><h2>Website plan</h2><pre id="plan"></pre></div></div>`;
+  $('plan').textContent=planText(c);if(k.length)$('askt').textContent=askText(c);
+}
+function render(focus){if(view!=='home'&&!C[id])view='home';({home,ask,brief})[view]();if(focus){scrollTo(0,0);if(view==='ask')$('stept').focus({preventScroll:true});document.querySelector('[aria-current=step]')?.scrollIntoView({block:'nearest',inline:'center'})}}
+const go=(v,i,s=0)=>{view=v;if(i!==undefined)id=i;step=s;render(true)};
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id!=='new')return;const name=$('n-name').value.trim();if(!name)return;const i=(name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,30)||'client')+'-'+Date.now().toString(36);C[i]={name,contact:$('n-contact').value.trim(),type:$('n-type').value,stage:0,a:{},ask:{},created:Date.now()};save(i);go('ask',i)});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if('home' in d)go('home');
+  else if(d.open){const c=C[d.open],s=STEPS.findIndex(x=>x[1].some(q=>!(c.a?.[q[0]]||'').trim()&&!c.ask?.[q[0]]));go('ask',d.open,Math.max(0,s))}
+  else if(d.brief)go('brief',d.brief);
+  else if(d.step)go('ask',id,+d.step);
+  else if(d.copy)copy(d.copy==='ask'?askText(C[id]):handoff(C[id]),d.copy==='ask'?'Message':'Brief');
+  else if('del' in d){const i=id,c=C[i];delete C[i];save(i);go('home');say(c.name+' deleted.','Undo',()=>{C[i]=c;save(i);render()})}
+});
+document.addEventListener('input',e=>{const d=e.target.dataset,c=C[id];if(!c)return;
+  if(d.a){(c.a??={})[d.a]=e.target.value;$('q-'+d.a).classList.toggle('asked',!!c.ask?.[d.a]&&!e.target.value.trim());marks();save(id,1)}
+  else if(d.u){(c.ask??={})[d.u]=e.target.checked;$('q-'+d.u).classList.toggle('asked',e.target.checked&&!(c.a?.[d.u]||'').trim());save(id,1)}
+  else if(d.e){const v=e.target.value;if(d.e==='name'&&!v.trim())return;c[d.e]=d.e==='stage'?+v:v;$('plan').textContent=planText(c);if($('askt'))$('askt').textContent=askText(c);save(id,1)}
+});
+const typing=()=>/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'');
+function boot(s){
+  let kept={};try{kept=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
+  if(s?.C){kept={C:s.C,dirty:s.dirty};view=s.view;id=s.id;step=s.step}
+  C=kept.C||{};const unsent=JSON.parse(JSON.stringify(kept.dirty||{})),mine=JSON.parse(JSON.stringify(C));
+  render();
+  (async()=>{
+    const db=window.claude?.use?await window.claude.use('db'):null;
+    if(!db){status('off');loaded=true;if(view==='home'&&!typing())render();return}
+    col=db.collection('clients');let first=true;const t=setTimeout(()=>status('err'),10000);
+    col.onSnapshot(snap=>{clearTimeout(t);
+      const fresh=!snap.metadata?.fromCache,seen={},was=JSON.stringify([C,loaded]);
+      for(const d of snap.docs){seen[d.id]=1;if(!dirty[d.id])C[d.id]=JSON.parse(JSON.stringify(d.data()))}
+      if(fresh){
+        // Work that never reached the account (offline, or a reload mid-save) goes up now, unless another device has newer.
+        if(first)for(const i in unsent)if(mine[i]&&!dirty[i]&&(!seen[i]||(mine[i].updated||0)>=(C[i].updated||0))){C[i]=mine[i];dirty[i]=1;push(i)}
+        for(const i in C)if(!seen[i]&&!dirty[i]&&Date.now()-(sent[i]||0)>10000)delete C[i];
+        first=false;loaded=true;
+      }
+      local();if(!Object.keys(dirty).length)status('ok');
+      if(JSON.stringify([C,loaded])!==was&&!typing())render();
+    },()=>{clearTimeout(t);status('err')});
+  })();
+}
+window.claude?.hot?.snapshot?.(()=>({C,view,id,step,dirty}));
+if(window.claude?.hot?.ready)window.claude.hot.ready(boot);else boot(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>
