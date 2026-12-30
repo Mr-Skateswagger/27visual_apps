@@ -21,7 +21,7 @@ Then serve the folder, for example with `python3 -m http.server`.
 
 ## Putting a move in the game
 
-**Download for the game** gives a small file with no dependencies:
+**Download for the game** gives a small file with no dependencies (inside Claude it saves as `.js.txt`, so take `.txt` off the name):
 
 ```js
 import * as cornerPocket from "./corner-pocket.js";
