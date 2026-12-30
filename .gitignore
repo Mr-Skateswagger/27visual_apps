@@ -1,0 +1,16 @@
+
+# Rink Rush motion capture: the game's private files and the tracker's models
+rink-motion-capture/parts/
+rink-motion-capture/tracker/
+rink-motion-capture/*.png
+rink-motion-capture/*.webp
+rink-motion-capture/skater.js
+rink-motion-capture/moves.js
+rink-motion-capture/rest.js
+rink-motion-capture/looks.js
+rink-motion-capture/rink.js
+rink-motion-capture/toon.js
+rink-motion-capture/drape.js
+rink-motion-capture/face.js
+rink-motion-capture/paint.js
+rink-motion-capture/show.js

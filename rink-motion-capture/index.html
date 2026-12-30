@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rink Rush motion capture</title>
+<meta name="claude:search" content="A motion capture app for Rink Rush, the roller-skating game. Drop in a video of someone skating or dancing, and it tracks their body and copies the motion onto a 3D quad skater, side by side with the clip. Trim it, loop it, fit it to a count, then save the move or download it as a file for the game. Dark blue rink look. Also called mocap, pose tracking or video to animation.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070e21">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,400..900;1,700..900&display=swap">
+<link rel="stylesheet" href="app.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<header>
+  <h1><img src="logo.webp" alt="Rink Rush" width="1200" height="771"> Motion capture</h1>
+  <button type="button" id="install" hidden>Install as app</button>
+  <button type="button" id="mine">My moves</button>
+</header>
+<main>
+  <section id="clip" aria-label="Your clip">
+    <video id="video" playsinline muted preload="auto" hidden></video>
+    <canvas id="bones" hidden role="img" aria-label="Your clip with the tracked body drawn on it. Click a skater to follow them."></canvas>
+    <label id="drop" for="file">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 14h48v36H8zM8 23h48M8 41h48M17 14v9M29 14v9M41 14v9M17 41v9M29 41v9M41 41v9"/></svg>
+      <b>Drop a video here</b><span>or click to choose one</span>
+      <small>Best with one skater, head to skates in view, and a camera that stays still. The clip never leaves your computer.</small>
+    </label>
+    <input id="file" type="file" accept="video/*,.json,application/json">
+    <p id="follow" class="chip" hidden>Click the skater you want to copy</p>
+    <button type="button" id="another" class="chip" hidden>New clip</button>
+  </section>
+  <section id="stage" aria-label="Your skater">
+    <canvas id="rink" role="img" aria-label="A Rink Rush skater doing the captured move. Drag to look around."></canvas>
+    <div id="who" class="pair" role="group" aria-label="Skater"><button type="button" data-body="guy" aria-pressed="true">Guy</button><button type="button" data-body="girl" aria-pressed="false">Girl</button></div>
+    <p id="count" aria-hidden="true"></p>
+    <p id="loading" class="chip" role="status">Loading the skater</p>
+  </section>
+</main>
+<section id="deck">
+  <p id="say" role="status">Drop in a clip to start. Your skater is warming up.</p>
+  <div id="line">
+    <button type="button" id="play" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500v15L19.500 12Z"/></svg></button>
+    <div id="track"><canvas id="strip" aria-hidden="true"></canvas><i id="span" aria-hidden="true"></i><i id="head" aria-hidden="true"></i>
+      <input id="from" type="range" min="0" max="1" step="0.001" value="0" aria-label="Start of the move" disabled><input id="to" type="range" min="0" max="1" step="0.001" value="1" aria-label="End of the move" disabled></div>
+    <output id="time">0.0 s</output>
+    <button type="button" class="go" id="copy" disabled>Copy the motion</button>
+  </div>
+  <div id="tools">
+    <fieldset id="feel" disabled><legend>Motion</legend>
+      <label for="smooth">Smoothness <input id="smooth" type="range" min="0" max="1" step=".05"></label>
+      <label for="energy">Size of the moves <input id="energy" type="range" min=".5" max="1.6" step=".05"></label>
+      <label for="tilt">Lean forward or back <input id="tilt" type="range" min="-.35" max=".35" step=".01"></label>
+      <div class="flips"><label for="mirror"><input id="mirror" type="checkbox"> Mirror</label><label for="turns"><input id="turns" type="checkbox"> Keep turns</label><label for="travel"><input id="travel" type="checkbox"> Roll across the floor</label><button type="button" id="reset">Reset</button></div>
+    </fieldset>
+    <fieldset id="beat" disabled><legend>Timing</legend>
+      <div class="flips"><label for="loop"><input id="loop" type="checkbox"> Loop smoothly</label><button type="button" id="find">Find a loop</button></div>
+      <label for="counts">Fit to <select id="counts"><option value="0">Same speed as the clip</option><option value="2">2 counts</option><option value="4">4 counts</option><option value="8">8 counts</option><option value="16">16 counts</option></select></label>
+      <label for="bpm">Song speed, beats a minute <input id="bpm" type="number" min="60" max="180" step="1" inputmode="numeric"></label>
+      <div class="pair" role="group" aria-label="What to play"><button type="button" id="with" aria-pressed="true">With the clip</button><button type="button" id="alone" aria-pressed="false">Finished move</button></div>
+    </fieldset>
+    <fieldset id="out" disabled><legend>Keep it</legend>
+      <label for="name">Name your move <input id="name" type="text" maxlength="40" placeholder="Corner Pocket" autocomplete="off" spellcheck="false"></label>
+      <button type="button" class="go" id="save">Save to My moves</button>
+      <div class="flips"><button type="button" id="game">Download for the game</button><button type="button" id="json">Motion file</button><button type="button" id="code">Copy code</button></div>
+    </fieldset>
+  </div>
+</section>
+<dialog id="shelf" aria-labelledby="shelfname"><div class="bar"><h2 id="shelfname">My moves</h2><button type="button" id="open">Open a motion file</button><button type="button" id="close">Close</button></div><div id="list"></div><p class="fine">Saved moves stay on this computer. Download the motion file of any move you'd hate to lose.</p></dialog>
+<script>
+function noStart(){var l=document.getElementById("loading");if(l&&!window.started){l.hidden=false;l.textContent="The skater couldn't load. Check your connection and reload."}}
+addEventListener("error",function(e){if(!window.started&&(!e.target||!e.target.tagName||e.target.tagName==="SCRIPT"))noStart()},true);addEventListener("unhandledrejection",noStart);
+</script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
