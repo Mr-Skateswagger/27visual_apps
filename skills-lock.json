@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "insight": {
+      "commit": "1f2e6a08f510d977ab86b6f145f2e9458b823e55",
+      "computedHash": "130acdff1a4167005f171bc6640b521725fea7086e454968feae2ee027671636",
+      "skillPath": "generated/hermes/investigation-and-preparation/insight/SKILL.md",
+      "source": "Hmbown/Wizards-of-the-Ghosts",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
